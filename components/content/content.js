@@ -1,7 +1,6 @@
 /**
  * @fileOverview This file contains the JavaScript code for the Git Branch extension.
  * @module GitBranchExtension
- * @version 1.1.1
  * @description This script enhances Jira pages by adding functionality related to Git branches.
  * @license Definition can be found in the LICENSE file.
  *
