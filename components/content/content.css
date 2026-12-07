@@ -7,9 +7,12 @@
 }
 
 #browser-extension-gitbranch__select {
-  margin: 0.8rem auto 1.4rem;
-  padding: 0.25rem 0.5rem;
-    border-radius: 3px;
+    margin: 0.8rem auto 1.4rem;
+    padding: 0.25rem 2rem 0.25rem 0.5rem;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-overflow: ellipsis;
+    border-radius: 0.1875rem;
     border: 0;
 }
 
@@ -42,12 +45,12 @@
 
 .jira-cloud-details {
     /* stylelint-disable-next-line */
-    --border-settings: 1px solid var(--ds-border, #DFE1E6);
+    --border-settings: 0.0625rem solid var(--ds-border, #DFE1E6);
   /* stylelint-disable-next-line */
     background-color: var(--ds-surface-overlay, #fff);
   /* stylelint-disable-next-line */
-    padding: var(--ds-space-100, 8px);
-    border-radius: 4px;
+    padding: var(--ds-space-100, 0.5rem);
+    border-radius: 0.25rem;
     position: sticky;
 }
 

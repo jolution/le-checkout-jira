@@ -1,0 +1,112 @@
+const { COMMAND_FORMATS, FRONTEND_DISPLAYS, DEFAULTS, validateBranchName } =
+  globalThis.LeCheckoutSettings;
+
+const form = document.getElementById('optionsForm');
+const saveLabel = document.getElementById('saveLabel');
+const customError = document.getElementById('customBaseBranchError');
+
+const storage = globalThis.chrome?.storage?.sync;
+
+const readForm = () => ({
+  baseBranch: form.baseBranch.value,
+  customBaseBranch: form.customBaseBranch.value.trim(),
+  commandFormat: form.commandFormat.value || DEFAULTS.commandFormat,
+  frontendDisplay: form.branchOnly.checked
+    ? FRONTEND_DISPLAYS.BRANCH_ONLY
+    : FRONTEND_DISPLAYS.FULL_COMMAND,
+  hideEmojis: form.hideEmojis.checked,
+});
+
+const writeForm = (settings) => {
+  const isKnownBranch = [...form.baseBranch.options].some(
+    (option) => option.value === settings.baseBranch,
+  );
+  form.baseBranch.value = isKnownBranch ? settings.baseBranch : 'custom';
+  form.customBaseBranch.value = isKnownBranch
+    ? settings.customBaseBranch
+    : settings.baseBranch;
+  form.commandFormat.value = settings.commandFormat;
+  form.branchOnly.checked =
+    settings.frontendDisplay !== FRONTEND_DISPLAYS.FULL_COMMAND;
+  form.hideEmojis.checked = settings.hideEmojis;
+  render();
+};
+
+const showBranchError = (message) => {
+  customError.textContent = message ?? '';
+  customError.hidden = !message;
+  if (message) {
+    form.customBaseBranch.setAttribute('aria-invalid', 'true');
+  } else {
+    form.customBaseBranch.removeAttribute('aria-invalid');
+  }
+};
+
+function render() {
+  const settings = readForm();
+  const isCustom = settings.baseBranch === 'custom';
+  // Empty input only counts as an error after a save attempt
+  const error = isCustom ? validateBranchName(settings.customBaseBranch) : null;
+  showBranchError(settings.customBaseBranch || !error ? error : null);
+  form.customBaseBranch.hidden = !isCustom;
+  form.customBaseBranch.disabled = !isCustom;
+  form.customBaseBranch.required = isCustom;
+  // Only the branch is shown anyway, so the display option has no effect
+  document.getElementById('frontendSection').hidden =
+    settings.commandFormat === COMMAND_FORMATS.BRANCH_NAME;
+}
+
+const showSaved = () => {
+  saveLabel.textContent = 'Gespeichert ✓';
+  clearTimeout(showSaved.timer);
+  showSaved.timer = setTimeout(() => {
+    saveLabel.textContent = 'Speichern';
+  }, 2000);
+};
+
+form.addEventListener('input', render);
+form.addEventListener('change', render);
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const settings = readForm();
+  const error =
+    settings.baseBranch === 'custom'
+      ? validateBranchName(settings.customBaseBranch)
+      : null;
+  if (error) {
+    showBranchError(error);
+    form.customBaseBranch.focus();
+    return;
+  }
+  try {
+    if (!storage) {
+      throw new Error('Einstellungsspeicher nicht verfügbar');
+    }
+    await storage.set(settings);
+  } catch (error) {
+    console.error('Einstellungen konnten nicht gespeichert werden:', error);
+    saveLabel.textContent = 'Speichern fehlgeschlagen';
+    return;
+  }
+
+  try {
+    const tab = await globalThis.chrome?.tabs?.getCurrent();
+    if (tab?.id !== undefined) {
+      await globalThis.chrome.tabs.remove(tab.id);
+    } else {
+      window.close();
+    }
+  } catch (error) {
+    console.error('Optionsseite konnte nicht geschlossen werden:', error);
+    showSaved();
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  writeForm(DEFAULTS);
+  await storage?.set(DEFAULTS);
+});
+
+writeForm(DEFAULTS);
+storage?.get(DEFAULTS).then((saved) => writeForm({ ...DEFAULTS, ...saved }));

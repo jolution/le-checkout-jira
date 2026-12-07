@@ -14,6 +14,20 @@ import { insertAfter, isJiraCloud, logThis } from './utils.js';
 //
 // const TRANSLATION = getTranslation();
 
+function getSettings() {
+  const { DEFAULTS } = window.LeCheckoutSettings;
+  try {
+    return {
+      ...DEFAULTS,
+      ...JSON.parse(
+        document.documentElement.dataset.leCheckoutSettings ?? '{}',
+      ),
+    };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
 function escapeHtml(unsafe = '') {
   return unsafe
     .replace(/&/g, '&amp;')
@@ -75,162 +89,182 @@ function replaceUmlauts(str) {
 //     logThis(`URL starts with ${CONFIG.TARGET_URL}`);
 
 // window.onload = function () {
-window.addEventListener(
-  'load',
-  () => {
-    logThis('Page fully loaded');
-    let TRYS = 0;
-    let issueNumber = null;
-    const waitForJIRA = setInterval(() => {
-      logThis('Checking for JIRA...');
+// The module may run after the load event (e.g. when injected late), so start right away then
+const whenLoaded = (callback) => {
+  if (document.readyState === 'complete') {
+    callback();
+    return;
+  }
 
-      if (TRYS > CONFIG.ABORT_ON_TRYS) {
-        clearInterval(waitForJIRA);
-        logThis('JIRA not available');
-        return;
+  window.addEventListener('load', callback, { once: true });
+};
+
+whenLoaded(() => {
+  logThis('Page fully loaded');
+  let TRYS = 0;
+  let issueNumber = null;
+  const waitForJIRA = setInterval(() => {
+    logThis('Checking for JIRA...');
+
+    if (TRYS > CONFIG.ABORT_ON_TRYS) {
+      clearInterval(waitForJIRA);
+      logThis('JIRA not available');
+      return;
+    }
+
+    if (
+      // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+      typeof JIRA !== 'undefined' && // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+      typeof JIRA.Issue !== 'undefined' && // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+      typeof JIRA.Issue.getIssueKey === 'function'
+    ) {
+      // Get JIRA issue Key
+      // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+      if (JIRA.Issue.getIssueId() !== null) {
+        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+        issueNumber = JIRA.Issue.getIssueKey();
+      } else {
+        const currentUrl = window.location.href;
+
+        const jiraIdMatch = currentUrl.match(/\/browse\/([A-Z0-9]+-\d+)/);
+
+        if (jiraIdMatch) {
+          issueNumber = jiraIdMatch[1];
+        } else {
+          clearInterval(waitForJIRA);
+          logThis('JIRA KEY not available');
+          return;
+        }
       }
 
-      if (
-        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        typeof JIRA !== 'undefined' && // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        typeof JIRA.Issue !== 'undefined' && // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        typeof JIRA.Issue.getIssueKey === 'function'
-      ) {
-        // Get JIRA issue Key
-        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        if (JIRA.Issue.getIssueId() !== null) {
-          // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-          issueNumber = JIRA.Issue.getIssueKey();
-        } else {
-          const currentUrl = window.location.href;
+      clearInterval(waitForJIRA);
+      logThis('JIRA is available');
 
-          const jiraIdMatch = currentUrl.match(/\/browse\/([A-Z0-9]+-\d+)/);
+      // TODO: extract to separate function like "getIssueTitle"
+      // TODO: maybe extract different selector for jira on premise and cloud
+      // Extracting the title
+      let titleElement = document.getElementById('summary-val');
 
-          if (jiraIdMatch) {
-            issueNumber = jiraIdMatch[1];
-          } else {
-            clearInterval(waitForJIRA);
-            logThis('JIRA KEY not available');
-            return;
+      // If the element is not reachable, use the alternative ID (Jira Cloud, next gen)
+      if (!titleElement) {
+        titleElement = document.querySelector('h1');
+
+        // TODO: exact target does not work
+        // titleElement = document.querySelector('h1[data-test-id="issue.views.issue-base.foundation.summary.heading"]');
+      }
+
+      const title = escapeHtml(titleElement?.textContent.trim()) ?? '';
+
+      const typeElement = document.getElementById('type-val');
+
+      // Creating the container element
+      const containerElement = document.createElement('div');
+
+      containerElement.id = 'browser-extension-gitbranch__container';
+
+      const devStatusPanel = isJiraCloud()
+        ? document.getElementById('jira-issue-header-actions') // cloud
+        : document.getElementById('viewissue-devstatus-panel'); // onPremise
+
+      if (!devStatusPanel) {
+        logThis('Kein Ziel-Element gefunden, Abbruch.');
+      } else {
+        insertAfter(containerElement, devStatusPanel);
+      }
+
+      const prefixLabel = (prefix, hideEmojis) =>
+        hideEmojis ? prefix : `${CONFIG.BRANCH_PREFIXES[prefix]} ${prefix}`;
+
+      /**
+       * Generate an Option list from defined prefixes
+       * @returns {string} Option fields
+       */
+      window.prefixesSelectOptions = () => {
+        let options = '';
+        const { hideEmojis } = getSettings();
+        if (CONFIG.BRANCH_PREFIXES) {
+          for (const prefix of Object.keys(CONFIG.BRANCH_PREFIXES)) {
+            // "Bug" is the bug type identifier name in Jira for both languages (DE,EN)
+            options += `<option value="${prefix}" ${prefix === 'fix' && typeElement?.textContent.trim() === 'Bug' ? 'selected' : ''}>${prefixLabel(prefix, hideEmojis)}</option>`;
           }
         }
+        return options;
+      };
 
-        clearInterval(waitForJIRA);
-        logThis('JIRA is available');
+      /**
+       * Updates the input field value with git checkout command
+       * @param {string} prefix
+       */
+      window.updateGitCommand = (prefix) => {
+        const elem = document.getElementById(
+          'browser-extension-gitbranch__input',
+        );
+        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+        elem.value = setGitCommand(prefix);
+      };
 
-        // TODO: extract to separate function like "getIssueTitle"
-        // TODO: maybe extract different selector for jira on premise and cloud
-        // Extracting the title
-        let titleElement = document.getElementById('summary-val');
+      // TODO: maybe rename function so we don't need info what the function does ?
 
-        // If the element is not reachable, use the alternative ID (Jira Cloud, next gen)
-        if (!titleElement) {
-          titleElement = document.querySelector('h1');
-
-          // TODO: exact target does not work
-          // titleElement = document.querySelector('h1[data-test-id="issue.views.issue-base.foundation.summary.heading"]');
-        }
-
-        const title = escapeHtml(titleElement?.textContent.trim()) ?? '';
-
-        const typeElement = document.getElementById('type-val');
-
-        // Creating the container element
-        const containerElement = document.createElement('div');
-
-        containerElement.id = 'browser-extension-gitbranch__container';
-
-        const devStatusPanel = isJiraCloud()
-          ? document.getElementById('jira-issue-header-actions') // cloud
-          : document.getElementById('viewissue-devstatus-panel'); // onPremise
-
-        if (!devStatusPanel) {
-          logThis('Kein Ziel-Element gefunden, Abbruch.');
-        } else {
-          insertAfter(containerElement, devStatusPanel);
-        }
-
-        /**
-         * Generate an Option list from defined prefixes
-         * @returns {string} Option fields
-         */
-        window.prefixesSelectOptions = () => {
-          let options = '';
-          if (CONFIG.BRANCH_PREFIXES) {
-            for (const prefix of Object.keys(CONFIG.BRANCH_PREFIXES)) {
-              const emoji = CONFIG.BRANCH_PREFIXES[prefix];
-              // "Bug" is the bug type identifier name in Jira for both languages (DE,EN)
-              options += `<option value="${prefix}" ${prefix === 'fix' && typeElement?.textContent.trim() === 'Bug' ? 'selected' : ''}>${emoji} ${prefix}</option>`;
-            }
-          }
-          return options;
-        };
-
-        /**
-         * Updates the input field value with git checkout command
-         * @param {string} prefix
-         */
-        window.updateGitCommand = (prefix) => {
-          const elem = document.getElementById(
-            'browser-extension-gitbranch__input',
-          );
-          // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-          elem.value = setGitCommand(prefix);
-        };
-
-        // TODO: maybe rename function so we don't need info what the function does ?
-
-        /**
-         * Copy the content of the input field
-         */
-        window.copyGitCommand = () => {
-          const elem = document.getElementById(
-            'browser-extension-gitbranch__input',
-          );
+      /**
+       * Copy the content of the input field
+       */
+      window.copyGitCommand = () => {
+        const elem = document.getElementById(
+          'browser-extension-gitbranch__input',
+        );
+        const prefix =
+          document.getElementById('browser-extension-gitbranch__select')
+            ?.value || 'feature';
+        const command = window.LeCheckoutSettings.buildCommand(
+          getSettings(),
+          window.getBranchName(prefix),
+        );
+        navigator.clipboard.writeText(command).catch(() => {
           elem.select();
           document.execCommand('copy');
-        };
+        });
+      };
 
-        /**
-         * Format page title to fit GitHub branch name and add the prefix parameter
-         * @param {string} prefix
-         * @returns {string} formatted branch name
-         */
-        window.getBranchName = (prefix = 'feature') => {
-          if (!title) {
-            return '';
-          }
+      /**
+       * Format page title to fit GitHub branch name and add the prefix parameter
+       * @param {string} prefix
+       * @returns {string} formatted branch name
+       */
+      window.getBranchName = (prefix = 'feature') => {
+        if (!title) {
+          return '';
+        }
 
-          // Zuerst Umlaute ersetzen, dann weitere Ersetzungen
-          const formattedBranchName = approveValidGitBranchName(
-            replaceUmlauts(title)
-              ?.toLowerCase()
-              // no spaces or special characters
-              .replace(/\W+/g, '-')
-              // no double minus
-              .replace(/-+/g, '-')
-              // no starting minus
-              .replace(/^-/, '')
-              // no ending minus
-              .replace(/-$/, ''),
-          );
+        // Zuerst Umlaute ersetzen, dann weitere Ersetzungen
+        const formattedBranchName = approveValidGitBranchName(
+          replaceUmlauts(title)
+            ?.toLowerCase()
+            // no spaces or special characters
+            .replace(/\W+/g, '-')
+            // no double minus
+            .replace(/-+/g, '-')
+            // no starting minus
+            .replace(/^-/, '')
+            // no ending minus
+            .replace(/-$/, ''),
+        );
 
-          return `${prefix}/${issueNumber}-${formattedBranchName}`;
-        };
+        return `${prefix}/${issueNumber}-${formattedBranchName}`;
+      };
 
-        /**
-         * Set the git checkout command
-         * @param {string} prefix
-         * @returns {string} formatted GitHub command
-         */
-        window.setGitCommand = (prefix) => {
-          // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-          const branch = getBranchName(prefix);
-          return `git checkout -b ${branch}`;
-        };
+      /**
+       * Set the git checkout command
+       * @param {string} prefix
+       * @returns {string} formatted GitHub command
+       */
+      window.setGitCommand = (prefix) => {
+        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
+        const branch = getBranchName(prefix);
+        return window.LeCheckoutSettings.buildDisplay(getSettings(), branch);
+      };
 
-        // TODO: extract to separate files and export ?
-        const cloudContent = `
+      // TODO: extract to separate files and export ?
+      const cloudContent = `
 				<details open class="jira-cloud-details">
 				    <summary aria-label="Details">${TRANSLATION.COPY_GIT_COMMAND}</summary>
 						<div>
@@ -267,8 +301,8 @@ window.addEventListener(
 					    </div>
                 </details>`;
 
-        // TODO: maybe the closing table tag is not needed and a closing div instead is better
-        const onPromiseContent = `
+      // TODO: maybe the closing table tag is not needed and a closing div instead is better
+      const onPromiseContent = `
 				<div id="gitbranch-devstatus" class="module toggle-wrap">
 					<div id="gitbranch-devstatus_heading" class="mod-header">
 						<button class="aui-button toggle-title" aria-label="Gitbranch" aria-controls="gitbranch-devstatus" aria-expanded="false">
@@ -320,30 +354,41 @@ window.addEventListener(
 					</div>
 				</div>`;
 
-        const container = isJiraCloud() ? cloudContent : onPromiseContent;
-        containerElement.insertAdjacentHTML('afterbegin', container);
+      const container = isJiraCloud() ? cloudContent : onPromiseContent;
+      containerElement.insertAdjacentHTML('afterbegin', container);
 
-        const selectElem = document.getElementById(
-          'browser-extension-gitbranch__select',
-        );
-        if (selectElem) {
-          selectElem.addEventListener('change', (event) => {
-            window.updateGitCommand(event.target.value);
-          });
-        }
-
-        const copyBtn = document.getElementById(
-          'browser-extension-gitbranch__copy-btn',
-        );
-        if (copyBtn) {
-          copyBtn.addEventListener('click', () => {
-            window.copyGitCommand();
-          });
-        }
-      } else {
-        TRYS++;
+      const selectElem = document.getElementById(
+        'browser-extension-gitbranch__select',
+      );
+      if (selectElem) {
+        selectElem.addEventListener('change', (event) => {
+          window.updateGitCommand(event.target.value);
+        });
       }
-    }, 100);
-  },
-  false,
-);
+
+      document.addEventListener('le-checkout-settings', () => {
+        const { hideEmojis } = getSettings();
+        for (const option of selectElem?.options ?? []) {
+          if (Object.hasOwn(CONFIG.BRANCH_PREFIXES, option.value)) {
+            option.textContent = prefixLabel(option.value, hideEmojis);
+          }
+        }
+        window.updateGitCommand(
+          selectElem?.value ||
+            (typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature'),
+        );
+      });
+
+      const copyBtn = document.getElementById(
+        'browser-extension-gitbranch__copy-btn',
+      );
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          window.copyGitCommand();
+        });
+      }
+    } else {
+      TRYS++;
+    }
+  }, 100);
+});

@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import '../components/settings.js';
+
+const {
+  COMMAND_FORMATS,
+  FRONTEND_DISPLAYS,
+  DEFAULTS,
+  buildCommand,
+  buildDisplay,
+  validateBranchName,
+} = globalThis.LeCheckoutSettings;
+const BRANCH = 'feature/PHOEN-41-design-cards';
+
+test('buildCommand: update_and_checkout uses the base branch', () => {
+  assert.equal(
+    buildCommand({ ...DEFAULTS, baseBranch: 'develop' }, BRANCH),
+    `git checkout develop && git pull origin develop && git checkout -b ${BRANCH}`,
+  );
+});
+
+test('buildCommand: custom base branch', () => {
+  assert.equal(
+    buildCommand(
+      { ...DEFAULTS, baseBranch: 'custom', customBaseBranch: 'release/v2' },
+      BRANCH,
+    ),
+    `git checkout release/v2 && git pull origin release/v2 && git checkout -b ${BRANCH}`,
+  );
+});
+
+test('buildCommand: checkout_only and branch_name', () => {
+  assert.equal(
+    buildCommand(
+      { ...DEFAULTS, commandFormat: COMMAND_FORMATS.CHECKOUT_ONLY },
+      BRANCH,
+    ),
+    `git checkout -b ${BRANCH}`,
+  );
+  assert.equal(
+    buildCommand(
+      { ...DEFAULTS, commandFormat: COMMAND_FORMATS.BRANCH_NAME },
+      BRANCH,
+    ),
+    BRANCH,
+  );
+});
+
+test('validateBranchName accepts valid names', () => {
+  for (const name of ['main', 'release/v2', 'ok_1-2/x.y']) {
+    assert.equal(validateBranchName(name), null, name);
+  }
+});
+
+test('validateBranchName rejects invalid names', () => {
+  for (const name of [
+    '',
+    'a b',
+    'a~b',
+    'a:b',
+    '-a',
+    '@',
+    'a@{b',
+    'a..b',
+    '/a',
+    'a/',
+    'a//b',
+    'a.',
+    'a/.b',
+    'a.lock',
+  ]) {
+    assert.notEqual(validateBranchName(name), null, JSON.stringify(name));
+  }
+});
+
+test('buildDisplay: branch only by default, full command when enabled', () => {
+  assert.equal(buildDisplay(DEFAULTS, BRANCH), BRANCH);
+  assert.equal(
+    buildDisplay(
+      {
+        ...DEFAULTS,
+        frontendDisplay: FRONTEND_DISPLAYS.FULL_COMMAND,
+        commandFormat: COMMAND_FORMATS.CHECKOUT_ONLY,
+      },
+      BRANCH,
+    ),
+    `git checkout -b ${BRANCH}`,
+  );
+});

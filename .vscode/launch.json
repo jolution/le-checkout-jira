@@ -1,0 +1,45 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "🟡 Chrome: Extension laden",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "📦 Build dist",
+      "url": "chrome://extensions",
+      "userDataDir": false,
+      "runtimeArgs": ["--load-extension=${workspaceFolder}/dist"]
+    },
+    {
+      "name": "🦊 Firefox: web-ext run",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run firefox:run",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "🔁 Rebuild dist",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "rm -rf dist && npm run build",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "🧹 Lint",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run lint",
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "🚀 Chrome + Firefox",
+      "configurations": [
+        "🟡 Chrome: Extension laden",
+        "🦊 Firefox: web-ext run"
+      ],
+      "stopAll": true
+    }
+  ]
+}

@@ -74,6 +74,9 @@ We recommend using the store versions for the best experience, as they are autom
 5. Click the **LOAD UNPACKED** button and select the extension directory named `dist`.
 6. Open a new tab and open the company jira on promise ticket directly. On the right sidebar you will find the extension.
 
+Run unit tests with `npm test`. Run the browser integration test with
+`npm run test:browser` (requires Google Chrome).
+
 ## Updating
 
 ### Chrome
@@ -88,6 +91,7 @@ Why Use this Extension?
 - Direct integration of the Jira ID
 - Avoid typos in ID
 - Avoid omitting the prefix
+- Optionally hide emojis in the prefix selector
 - Quick setup using copy and paste
 
 ## ❓FAQ
@@ -137,13 +141,13 @@ Once the shared library is in place, the **GitHub version** will be updated to m
 
 
 - [ ] Subtask handling (in Progress 🚀)
-- [ ] Design the popup Component
+- [x] Design the popup Component
 - [ ] Shared library for LeCheckout for Jira and GitHub
 - [ ] Custom title inputs (Community request)
 - [ ] Add Azure DevOps support
 - [ ] Optimized design for Jira On-Premise and Jira Cloud
 - [ ] Integration into the popup variant of the ticket
-- [ ] Setup option to toggle emojis
+- [x] Setup option to toggle emojis
 - [ ] Setup option to hide specific branch prefixes
 - [ ] Add GitLab support
 
