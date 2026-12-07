@@ -258,12 +258,8 @@ a {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-    color: var(--text);
+    color: var(--text-dim);
     text-decoration: none;
-
-    svg {
-      color: var(--star);
-    }
 
     &:hover {
       color: var(--primary);
@@ -286,6 +282,7 @@ a {
   &.btn-secondary {
     color: var(--text);
     background: transparent;
+    box-shadow: inset 0 0 0 var(--border-width) var(--surface-bright);
 
     &:hover {
       background: var(--surface-bright);
