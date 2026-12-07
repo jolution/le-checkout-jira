@@ -261,6 +261,14 @@ a {
     color: var(--text-dim);
     text-decoration: none;
 
+    .icon-star {
+      color: var(--star);
+    }
+
+    .icon-heart {
+      color: var(--sponsor);
+    }
+
     &:hover {
       color: var(--primary);
     }
