@@ -10,9 +10,6 @@
 import CONFIG from '../config.js';
 import TRANSLATION from './language.js';
 import { insertAfter, isJiraCloud, logThis } from './utils.js';
-// import {getTranslation} from './language.js';
-//
-// const TRANSLATION = getTranslation();
 
 function getSettings() {
   const { DEFAULTS } = window.LeCheckoutSettings;
@@ -62,33 +59,6 @@ function replaceUmlauts(str) {
     .replace(/ß/g, 'ss');
 }
 
-// function setDebugMode() {
-//     /* ... */
-// }
-
-// @see: https://developer.chrome.com/docs/extensions/reference/api/storage?hl=de
-// chrome.storage.onChanged.addListener((changes, namespace) => {
-//     for (let [key, {oldValue, newValue}] of Object.entries(changes)) {
-//         console.log(
-//             `Storage key "${key}" in namespace "${namespace}" changed.`,
-//             `Old value was "${oldValue}", new value is "${newValue}".`
-//         );
-//     }
-// });
-
-// Watch for changes to the user's options & apply them
-// chrome.storage?.onChanged.addListener((changes, area) => {
-//     if (area === 'sync' && changes.options?.newValue) {
-//         const isEmoji = Boolean(changes.options.newValue.emoji);
-//         logThis(isEmoji);
-//         setDebugMode(isEmoji);
-//     }
-// });
-
-// if (window.location.href.startsWith(CONFIG.TARGET_URL)) {
-//     logThis(`URL starts with ${CONFIG.TARGET_URL}`);
-
-// window.onload = function () {
 // The module may run after the load event (e.g. when injected late), so start right away then
 const whenLoaded = (callback) => {
   if (document.readyState === 'complete') {
@@ -148,9 +118,6 @@ whenLoaded(() => {
       // If the element is not reachable, use the alternative ID (Jira Cloud, next gen)
       if (!titleElement) {
         titleElement = document.querySelector('h1');
-
-        // TODO: exact target does not work
-        // titleElement = document.querySelector('h1[data-test-id="issue.views.issue-base.foundation.summary.heading"]');
       }
 
       const title = escapeHtml(titleElement?.textContent.trim()) ?? '';

@@ -90,6 +90,10 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  await closeOptionsPage(showSaved);
+});
+
+async function closeOptionsPage(onError) {
   try {
     const tab = await globalThis.chrome?.tabs?.getCurrent();
     if (tab?.id !== undefined) {
@@ -99,13 +103,19 @@ form.addEventListener('submit', async (event) => {
     }
   } catch (error) {
     console.error('Optionsseite konnte nicht geschlossen werden:', error);
-    showSaved();
+    onError?.();
   }
-});
+}
 
 document.getElementById('resetBtn').addEventListener('click', async () => {
   writeForm(DEFAULTS);
-  await storage?.set(DEFAULTS);
+  try {
+    await storage?.set(DEFAULTS);
+  } catch (error) {
+    console.error('Einstellungen konnten nicht zurückgesetzt werden:', error);
+    return;
+  }
+  await closeOptionsPage();
 });
 
 writeForm(DEFAULTS);

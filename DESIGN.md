@@ -68,6 +68,6 @@ Dieses Dokument definiert die visuellen Design-Tokens, Farbpaletten (Dark & Ligh
 ## 5. Komponenten-Richtlinien
 
 - **Primärer Button (*Speichern*):** Hintergrund `#5aadff` (Dark) bzw. `#0574ce` / `#5aadff` (Light) mit hohem Textkontrast, `8px` Radius.
-- **Sekundärer Button (*Zurücksetzen*):** Transparenter Hintergrund, subtiler Hover-Effekt.
+- **Sekundärer Button (*Abbrechen*):** Transparenter Hintergrund, subtiler Hover-Effekt.
 - **Radio-Cards (*Optik im Frontend*):** `8px` Radius, aktiver Zustand mit `#5aadff`-Rahmen und leicht getöntem Hintergrund.
 - **Code-Vorschau (*Befehlsvorschau*):** Hintergrund `#060d20` (Dark) bzw. `#f1f3fb` (Light), Monospace-Schrift, integrierter Copy-Button.

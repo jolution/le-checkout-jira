@@ -138,24 +138,22 @@ Once the shared library is in place, the **GitHub version** will be updated to m
 - [x] Logo and CI design
 - [x] Rollout to Chrome Web Store
 - [x] Firefox extension version in Firefox Add-ons
-
-
-- [ ] Subtask handling (in Progress 🚀)
 - [x] Design the popup Component
-- [ ] Shared library for LeCheckout for Jira and GitHub
+- [x] Setup option to toggle emojis
+- [ ] Subtask handling
 - [ ] Custom title inputs (Community request)
-- [ ] Add Azure DevOps support
 - [ ] Optimized design for Jira On-Premise and Jira Cloud
 - [ ] Integration into the popup variant of the ticket
-- [x] Setup option to toggle emojis
 - [ ] Setup option to hide specific branch prefixes
+- [ ] Shared library for LeCheckout for Jira and GitHub
+- [ ] Add Azure DevOps support
 - [ ] Add GitLab support
 
 ### ⚙️ Tech Stack Upgrade: Preparing for v2.0
 
 The current codebase is more of a PoC (proof of concept), and while it served us well to validate the idea, we’re now preparing for a more robust and scalable **2.0 release**.
 
-For this next version, we plan to rebuild the extensions using a **modern frontend framework** — like **[Preact](https://preactjs.com/)** — to improve maintainability, performance, and developer experience.
+For this next version, we plan to rebuild the extensions using a **modern frontend framework** to improve maintainability, performance, and developer experience.
 
 This will allow us to:
 
