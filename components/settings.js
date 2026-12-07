@@ -16,8 +16,17 @@ globalThis.LeCheckoutSettings = (() => {
     customBaseBranch: '',
     commandFormat: COMMAND_FORMATS.UPDATE_AND_CHECKOUT,
     frontendDisplay: FRONTEND_DISPLAYS.BRANCH_ONLY,
-    hideEmojis: false,
+    showEmojis: true,
+    allowCustomName: false,
+    prefillTitle: false,
   };
+
+  // Older versions stored the negated `hideEmojis`; checkboxes now always mean "feature on"
+  const normalizeSettings = ({ hideEmojis, ...saved } = {}) => ({
+    ...DEFAULTS,
+    ...(hideEmojis === undefined ? {} : { showEmojis: !hideEmojis }),
+    ...saved,
+  });
 
   const resolveBaseBranch = ({ baseBranch, customBaseBranch }) =>
     baseBranch === 'custom'
@@ -82,6 +91,7 @@ globalThis.LeCheckoutSettings = (() => {
     COMMAND_FORMATS,
     FRONTEND_DISPLAYS,
     DEFAULTS,
+    normalizeSettings,
     resolveBaseBranch,
     buildCommand,
     buildDisplay,

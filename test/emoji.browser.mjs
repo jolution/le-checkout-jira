@@ -88,11 +88,13 @@ test('emoji setting persists and updates Jira without changing the selected pref
 
   const options = await context.newPage();
   await options.goto('http://jira.test/components/options/options.html');
-  const checkbox = options.locator('[name="hideEmojis"]');
-  assert.equal(await checkbox.isChecked(), false);
+  const checkbox = options.locator('[name="showEmojis"]');
+  assert.equal(await checkbox.isChecked(), true);
+  await options.getByText('Git-Befehl', { exact: true }).click();
   await options.getByText('Nur Branch-Name', { exact: true }).click();
+  await options.getByText('Optik im Frontend', { exact: true }).click();
   assert.equal(await checkbox.isVisible(), true);
-  await checkbox.check();
+  await checkbox.uncheck();
   await options.locator('#saveBtn').click();
   await jira.waitForFunction(
     () =>
@@ -108,7 +110,7 @@ test('emoji setting persists and updates Jira without changing the selected pref
 
   await options.reload();
   await options.waitForFunction(
-    () => document.querySelector('[name="hideEmojis"]').checked,
+    () => !document.querySelector('[name="showEmojis"]').checked,
   );
   await jira.reload();
   await jira.waitForFunction(
@@ -125,7 +127,7 @@ test('emoji setting persists and updates Jira without changing the selected pref
         '#browser-extension-gitbranch__select option[value="feature"]',
       ).textContent === '🍕 feature',
   );
-  assert.equal(await checkbox.isChecked(), false);
+  assert.equal(await checkbox.isChecked(), true);
   assert.equal(
     await jira.locator('#browser-extension-gitbranch__input').inputValue(),
     command.replace('fix/', 'feature/'),
@@ -166,6 +168,7 @@ test('options close only after saving succeeds', async () => {
   );
   assert.equal(await options.evaluate(() => window.closeCalls), 0);
 
+  await options.getByText('Branches', { exact: true }).click();
   await options.selectOption('#baseBranch', 'custom');
   await options.locator('#saveBtn').click();
   assert.equal(
@@ -180,6 +183,11 @@ test('options tab closes after saving and popup layout remains scrollable', asyn
   const options = await context.newPage();
   await options.setViewportSize({ width: 640, height: 600 });
   await options.goto('http://jira.test/components/options/options.html');
+  await options.evaluate(() => {
+    for (const section of document.querySelectorAll('details')) {
+      section.open = true;
+    }
+  });
   assert.equal(await options.locator('#version').count(), 0);
   assert.equal(
     await options

@@ -132,11 +132,20 @@ a {
 .sections {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 .card {
-  margin-bottom: var(--space-xl);
+  padding: var(--space-lg) var(--space-xl);
+  background: var(--surface-low);
+  border: var(--border-width) solid var(--surface-bright);
+  border-radius: var(--radius);
+  transition: border-color 0.15s;
+
+  &:hover,
+  &[open] {
+    border-color: var(--border-control);
+  }
 }
 
 .select-wrap {
@@ -292,6 +301,11 @@ a {
 
 .checkbox {
   display: flex;
+
+  &[hidden] {
+    display: none;
+  }
+
   align-items: flex-start;
   gap: var(--space-md);
   cursor: pointer;
@@ -311,3 +325,63 @@ a {
   }
 }
 
+
+
+.collapsible {
+  > summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--space-md);
+    list-style: none;
+    cursor: pointer;
+    border-radius: var(--radius);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--primary);
+      outline-offset: var(--space-xs);
+    }
+
+    > * {
+      grid-column: 1;
+    }
+
+    > h2 {
+      margin: 0;
+    }
+
+    > .description {
+      margin: 0;
+    }
+
+    &::after {
+      content: "";
+      grid-area: 1 / 2 / span 2;
+      align-self: center;
+      width: var(--space-xs);
+      height: var(--space-xs);
+      border-right: var(--border-width-thick) solid var(--text-dim);
+      border-bottom: var(--border-width-thick) solid var(--text-dim);
+      transform: rotate(-45deg);
+      transition: transform 0.15s;
+    }
+
+    &:hover::after {
+      border-color: var(--text-strong);
+    }
+  }
+
+  &[open] > summary {
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-lg);
+    border-bottom: var(--border-width) solid var(--surface-bright);
+    border-radius: 0;
+
+    &::after {
+      transform: rotate(45deg);
+    }
+  }
+}

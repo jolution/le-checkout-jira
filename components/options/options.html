@@ -21,77 +21,94 @@
       </header>
 
       <form id="optionsForm" class="sections" novalidate>
-        <section class="card">
-          <h2 id="baseBranchTitle">Basis-Branch</h2>
-          <p id="baseBranchDesc" class="description">Wähle den Standard-Branch, auf dem neue Feature-Branches basieren.</p>
-          <div class="select-wrap">
-            <select id="baseBranch" name="baseBranch" aria-labelledby="baseBranchTitle" aria-describedby="baseBranchDesc">
-              <option value="main">main</option>
-              <option value="develop">develop</option>
-              <option value="custom">custom</option>
-            </select>
-          </div>
-          <input
-            id="customBaseBranch"
-            name="customBaseBranch"
-            class="input"
-            type="text"
-            placeholder="Eigener Branch-Name (z.B. release/v2)"
-            aria-label="Eigener Branch-Name"
-            autocomplete="off"
-            spellcheck="false"
-            aria-describedby="customBaseBranchError"
-          />
-          <p id="customBaseBranchError" class="field-error" role="alert" hidden>Bitte Branch-Namen angeben</p>
-        </section>
-
-        <section class="card">
-          <h2>Git-Befehl</h2>
-          <p class="description">Definiere, wie der Git-Befehl beim Kopieren zusammengesetzt wird.</p>
-          <div class="radio-grid radio-grid-stack" role="radiogroup" aria-label="Befehlsformat">
-            <label class="radio-card">
-              <input type="radio" name="commandFormat" value="update_and_checkout" checked />
-              <span class="radio-dot" aria-hidden="true"></span>
-              <span>
-                <span class="radio-title">Basis-Branch vorab aktualisieren</span>
-                <span class="radio-hint">git checkout &lt;basis&gt; &amp;&amp; git pull origin &lt;basis&gt; &amp;&amp; git checkout -b &lt;branch&gt;</span>
-              </span>
+        <details class="card collapsible">
+          <summary>
+            <h2>Branches</h2>
+            <p class="description">Basis-Branch und Herkunft des Branch-Namens.</p>
+          </summary>
+          <p id="baseBranchDesc" class="description">Standard-Branch, auf dem neue Feature-Branches basieren:</p>
+          <div class="radio-grid radio-grid-stack">
+            <div class="select-wrap">
+              <select id="baseBranch" name="baseBranch" aria-labelledby="baseBranchDesc">
+                <option value="main">main</option>
+                <option value="develop">develop</option>
+                <option value="custom">custom</option>
+              </select>
+            </div>
+            <input
+              id="customBaseBranch"
+              name="customBaseBranch"
+              class="input"
+              type="text"
+              placeholder="Eigener Basis-Branch (z.B. release/v2)"
+              aria-label="Eigener Basis-Branch"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="customBaseBranchError"
+            />
+            <p id="customBaseBranchError" class="field-error" role="alert" hidden>Bitte Branch-Namen angeben</p>
+            <label class="checkbox">
+              <input type="checkbox" name="allowCustomName" />
+              <span>Eigenen Branch-Namen statt Ticket-Titel eingeben können</span>
             </label>
-            <label class="radio-card">
-              <input type="radio" name="commandFormat" value="checkout_only" />
-              <span class="radio-dot" aria-hidden="true"></span>
-              <span>
-                <span class="radio-title">Nur Checkout</span>
-                <span class="radio-hint">git checkout -b &lt;branch&gt;</span>
-              </span>
-            </label>
-            <label class="radio-card">
-              <input type="radio" name="commandFormat" value="branch_name" />
-              <span class="radio-dot" aria-hidden="true"></span>
-              <span>
-                <span class="radio-title">Nur Branch-Name</span>
-                <span class="radio-hint">Kein Befehl, nur der Name wird kopiert</span>
-              </span>
+            <label class="checkbox">
+              <input type="checkbox" name="prefillTitle" />
+              <span>Ticket-Titel als Vorbelegung übernehmen <span class="radio-hint">Sonst startet das Feld leer – leer bleibt trotzdem der Titel die Grundlage</span></span>
             </label>
           </div>
-        </section>
+        </details>
 
-        <section id="frontendSection" class="card">
-          <h2>Optik im Frontend</h2>
-          <p class="description">Lege fest, was in Jira im Eingabefeld angezeigt wird.</p>
-          <label class="checkbox">
-            <input type="checkbox" name="branchOnly" checked />
-            <span>Statt dem Befehl nur den Branch-Namen anzeigen <span class="radio-hint">z.B. feature/PHOEN-41-design-cards – beim Kopieren kommt trotzdem der ganze Befehl</span></span>
-          </label>
-        </section>
+        <details class="card collapsible">
+          <summary>
+            <h2>Git-Befehl</h2>
+            <p class="description">Definiere, wie der Git-Befehl beim Kopieren zusammengesetzt wird.</p>
+          </summary>
+          <div class="radio-grid radio-grid-stack">
+            <div class="radio-grid radio-grid-stack" role="radiogroup" aria-label="Befehlsformat">
+              <label class="radio-card">
+                <input type="radio" name="commandFormat" value="update_and_checkout" checked />
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-title">Basis-Branch vorab aktualisieren</span>
+                  <span class="radio-hint">git checkout &lt;basis&gt; &amp;&amp; git pull origin &lt;basis&gt; &amp;&amp; git checkout -b &lt;branch&gt;</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="commandFormat" value="checkout_only" />
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-title">Nur Checkout</span>
+                  <span class="radio-hint">git checkout -b &lt;branch&gt;</span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="commandFormat" value="branch_name" />
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-title">Nur Branch-Name</span>
+                  <span class="radio-hint">Kein Befehl, nur der Name wird kopiert</span>
+                </span>
+              </label>
+            </div>
+            <label id="branchOnlyOption" class="checkbox">
+              <input type="checkbox" name="branchOnly" checked />
+              <span>Statt dem Befehl nur den Branch-Namen anzeigen <span class="radio-hint">z.B. feature/PHOEN-41-design-cards – beim Kopieren kommt trotzdem der ganze Befehl</span></span>
+            </label>
+          </div>
+        </details>
 
-        <section class="card">
-          <h2>Präfix-Auswahl</h2>
-          <label class="checkbox">
-            <input type="checkbox" name="hideEmojis" />
-            <span>Emojis in der Präfix-Auswahl ausblenden</span>
-          </label>
-        </section>
+        <details class="card collapsible">
+          <summary>
+            <h2>Optik im Frontend</h2>
+            <p class="description">Lege fest, wie das Panel in Jira aussieht.</p>
+          </summary>
+          <div class="radio-grid radio-grid-stack">
+            <label class="checkbox">
+              <input type="checkbox" name="showEmojis" checked />
+              <span>Emojis in der Präfix-Auswahl anzeigen</span>
+            </label>
+          </div>
+        </details>
 
         <footer class="footer">
           <div class="footer-left">

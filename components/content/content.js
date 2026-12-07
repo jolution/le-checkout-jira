@@ -12,14 +12,11 @@ import TRANSLATION from './language.js';
 import { insertAfter, isJiraCloud, logThis } from './utils.js';
 
 function getSettings() {
-  const { DEFAULTS } = window.LeCheckoutSettings;
+  const { DEFAULTS, normalizeSettings } = window.LeCheckoutSettings;
   try {
-    return {
-      ...DEFAULTS,
-      ...JSON.parse(
-        document.documentElement.dataset.leCheckoutSettings ?? '{}',
-      ),
-    };
+    return normalizeSettings(
+      JSON.parse(document.documentElement.dataset.leCheckoutSettings ?? '{}'),
+    );
   } catch {
     return DEFAULTS;
   }
@@ -139,8 +136,8 @@ whenLoaded(() => {
         insertAfter(containerElement, devStatusPanel);
       }
 
-      const prefixLabel = (prefix, hideEmojis) =>
-        hideEmojis ? prefix : `${CONFIG.BRANCH_PREFIXES[prefix]} ${prefix}`;
+      const prefixLabel = (prefix, showEmojis) =>
+        showEmojis ? `${CONFIG.BRANCH_PREFIXES[prefix]} ${prefix}` : prefix;
 
       /**
        * Generate an Option list from defined prefixes
@@ -148,11 +145,11 @@ whenLoaded(() => {
        */
       window.prefixesSelectOptions = () => {
         let options = '';
-        const { hideEmojis } = getSettings();
+        const { showEmojis } = getSettings();
         if (CONFIG.BRANCH_PREFIXES) {
           for (const prefix of Object.keys(CONFIG.BRANCH_PREFIXES)) {
             // "Bug" is the bug type identifier name in Jira for both languages (DE,EN)
-            options += `<option value="${prefix}" ${prefix === 'fix' && typeElement?.textContent.trim() === 'Bug' ? 'selected' : ''}>${prefixLabel(prefix, hideEmojis)}</option>`;
+            options += `<option value="${prefix}" ${prefix === 'fix' && typeElement?.textContent.trim() === 'Bug' ? 'selected' : ''}>${prefixLabel(prefix, showEmojis)}</option>`;
           }
         }
         return options;
@@ -198,13 +195,19 @@ whenLoaded(() => {
        * @returns {string} formatted branch name
        */
       window.getBranchName = (prefix = 'feature') => {
-        if (!title) {
+        const customName = document
+          .getElementById('browser-extension-gitbranch__custom-name')
+          ?.value.trim();
+        const name =
+          getSettings().allowCustomName && customName ? customName : title;
+
+        if (!name) {
           return '';
         }
 
         // Zuerst Umlaute ersetzen, dann weitere Ersetzungen
         const formattedBranchName = approveValidGitBranchName(
-          replaceUmlauts(title)
+          replaceUmlauts(name)
             ?.toLowerCase()
             // no spaces or special characters
             .replace(/\W+/g, '-')
@@ -230,45 +233,40 @@ whenLoaded(() => {
         return window.LeCheckoutSettings.buildDisplay(getSettings(), branch);
       };
 
+      const cloudCopyIcon = `<span aria-hidden="true" class="css-1f7zkuy" style="--icon-primary-color: currentColor; --icon-secondary-color: #FFFFFF;"><svg width="24" height="24" viewBox="0 0 24 24" role="presentation"><g fill="currentColor"><path d="M10 19h8V8h-8v11zM8 7.992C8 6.892 8.902 6 10.009 6h7.982C19.101 6 20 6.893 20 7.992v11.016c0 1.1-.902 1.992-2.009 1.992H10.01A2.001 2.001 0 018 19.008V7.992z"></path><path d="M5 16V4.992C5 3.892 5.902 3 7.009 3H15v13H5zm2 0h8V5H7v11z"></path></g></svg></span>`;
+      const onPremiseCopyIcon = `<span class="aui-icon aui-icon-small aui-iconfont-copy icon-copy"></span>`;
+
+      const initialPrefix =
+        typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature';
+
+      const controlsGrid = (copyIcon) => `
+        <form class="aui le-checkout-grid" id="browser-extension-gitbranch__form">
+          <label for="browser-extension-gitbranch__select" class="visually-hidden">
+            ${TRANSLATION.TYPE} (${TRANSLATION.REQUIRED})
+          </label>
+          <select id="browser-extension-gitbranch__select" class="aui-button le-checkout-grid-select">
+            <option hidden disabled value>${TRANSLATION.SELECT_PROMPT}</option>
+            ${window.prefixesSelectOptions()}
+          </select>
+          <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${getSettings().allowCustomName ? '' : 'hidden'}>
+            <input id="browser-extension-gitbranch__custom-name" class="text long-field" type="text" value="${getSettings().prefillTitle ? title : ''}" placeholder="${TRANSLATION.CUSTOM_NAME_PLACEHOLDER}" aria-label="${TRANSLATION.CUSTOM_NAME}">
+            <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" aria-label="${TRANSLATION.CLEAR}" title="${TRANSLATION.CLEAR}">×</button>
+          </div>
+          <input id="browser-extension-gitbranch__input" class="text long-field le-checkout-grid-output" readonly="readonly" aria-label="${TRANSLATION.COPY_GIT_COMMAND}" value="${window.setGitCommand(initialPrefix)}">
+          <button type="button" class="aui-button aui-button-primary le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
+            ${copyIcon} ${TRANSLATION.COPY_BUTTON_TEXT}
+          </button>
+        </form>`;
+
       // TODO: extract to separate files and export ?
       const cloudContent = `
 				<details open class="jira-cloud-details">
 				    <summary aria-label="Details">${TRANSLATION.COPY_GIT_COMMAND}</summary>
 						<div>
-							<div class="field-group">
-								<label for="browser-extension-gitbranch__select">
-									${TRANSLATION.TYPE} <span class="visually-hidden">${TRANSLATION.REQUIRED}</span>
-									<span class="aui-icon icon-required" aria-hidden="true"></span>
-								</label>
-								<select id="browser-extension-gitbranch__select" class="aui-button">
-									<option hidden disabled value>${TRANSLATION.SELECT_PROMPT}</option>
-									${
-                    // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-                    prefixesSelectOptions()
-                  }
-								</select>
-							</div>
-							<div class="flex-container space-between form maxw-36">
-								<form class="aui w-100">
-									<input id="browser-extension-gitbranch__input" class="text long-field" readonly="readonly" value="${
-                    // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-                    setGitCommand(
-                      typeElement?.textContent.trim() === 'Bug'
-                        ? 'fix'
-                        : 'feature',
-                    )
-                  }">
-								</form>
-								<div class="ml-1">
-									<button class="aui-button" id="browser-extension-gitbranch__copy-btn">
-									    <span aria-hidden="true" class="css-1f7zkuy" style="--icon-primary-color: currentColor; --icon-secondary-color: #FFFFFF;"><svg width="24" height="24" viewBox="0 0 24 24" role="presentation"><g fill="currentColor"><path d="M10 19h8V8h-8v11zM8 7.992C8 6.892 8.902 6 10.009 6h7.982C19.101 6 20 6.893 20 7.992v11.016c0 1.1-.902 1.992-2.009 1.992H10.01A2.001 2.001 0 018 19.008V7.992z"></path><path d="M5 16V4.992C5 3.892 5.902 3 7.009 3H15v13H5zm2 0h8V5H7v11z"></path></g></svg></span> ${TRANSLATION.COPY_BUTTON_TEXT}
-									</button>
-								</div>
-						    </div>
-					    </div>
+							${controlsGrid(cloudCopyIcon)}
+						</div>
                 </details>`;
 
-      // TODO: maybe the closing table tag is not needed and a closing div instead is better
       const onPromiseContent = `
 				<div id="gitbranch-devstatus" class="module toggle-wrap">
 					<div id="gitbranch-devstatus_heading" class="mod-header">
@@ -287,36 +285,7 @@ whenLoaded(() => {
 					</div>
 					<div class="mod-content">
 						<div class="message-container">
-							<div class="field-group">
-								<label for="browser-extension-gitbranch__select">
-									${TRANSLATION.TYPE} <span class="visually-hidden">${TRANSLATION.REQUIRED}</span>
-									<span class="aui-icon icon-required" aria-hidden="true"></span>
-								</label>
-								<select id="browser-extension-gitbranch__select" class="aui-button">
-									<option hidden disabled value>${TRANSLATION.SELECT_PROMPT}</option>
-									${
-                    // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-                    prefixesSelectOptions()
-                  }
-								</select>
-							</div>
-							<div class="flex-container space-between form maxw-36">
-								<form class="aui w-100">
-									<input id="browser-extension-gitbranch__input" class="text long-field" readonly="readonly" value="${
-                    // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-                    setGitCommand(
-                      typeElement?.textContent.trim() === 'Bug'
-                        ? 'fix'
-                        : 'feature',
-                    )
-                  }">
-								</form>
-								<div class="ml-1">
-									<button class="aui-button" id="browser-extension-gitbranch__copy-btn">
-										<span class="aui-icon aui-icon-small aui-iconfont-copy icon-copy"></span> ${TRANSLATION.COPY_BUTTON_TEXT}
-									</button>
-								</div>
-							</table>
+							${controlsGrid(onPremiseCopyIcon)}
 						</div>
 					</div>
 				</div>`;
@@ -333,17 +302,45 @@ whenLoaded(() => {
         });
       }
 
+      const currentPrefix = () =>
+        selectElem?.value ||
+        (typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature');
+
+      const customNameInput = document.getElementById(
+        'browser-extension-gitbranch__custom-name',
+      );
+      document
+        .getElementById('browser-extension-gitbranch__form')
+        ?.addEventListener('submit', (event) => {
+          event.preventDefault();
+        });
+      document
+        .getElementById('browser-extension-gitbranch__custom-clear')
+        ?.addEventListener('click', () => {
+          if (customNameInput) {
+            customNameInput.value = '';
+            customNameInput.focus();
+          }
+          window.updateGitCommand(currentPrefix());
+        });
+      customNameInput?.addEventListener('input', () => {
+        window.updateGitCommand(currentPrefix());
+      });
+
       document.addEventListener('le-checkout-settings', () => {
-        const { hideEmojis } = getSettings();
+        const { showEmojis, allowCustomName } = getSettings();
+        const customGroup = document.getElementById(
+          'browser-extension-gitbranch__custom',
+        );
+        if (customGroup) {
+          customGroup.hidden = !allowCustomName;
+        }
         for (const option of selectElem?.options ?? []) {
           if (Object.hasOwn(CONFIG.BRANCH_PREFIXES, option.value)) {
-            option.textContent = prefixLabel(option.value, hideEmojis);
+            option.textContent = prefixLabel(option.value, showEmojis);
           }
         }
-        window.updateGitCommand(
-          selectElem?.value ||
-            (typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature'),
-        );
+        window.updateGitCommand(currentPrefix());
       });
 
       const copyBtn = document.getElementById(

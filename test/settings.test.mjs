@@ -6,6 +6,7 @@ const {
   COMMAND_FORMATS,
   FRONTEND_DISPLAYS,
   DEFAULTS,
+  normalizeSettings,
   buildCommand,
   buildDisplay,
   validateBranchName,
@@ -86,4 +87,15 @@ test('buildDisplay: branch only by default, full command when enabled', () => {
     ),
     `git checkout -b ${BRANCH}`,
   );
+});
+
+test('normalizeSettings: migrates the old negated hideEmojis', () => {
+  assert.equal(normalizeSettings({ hideEmojis: true }).showEmojis, false);
+  assert.equal(normalizeSettings({ hideEmojis: false }).showEmojis, true);
+  assert.equal('hideEmojis' in normalizeSettings({ hideEmojis: true }), false);
+  assert.equal(
+    normalizeSettings({ hideEmojis: true, showEmojis: true }).showEmojis,
+    true,
+  );
+  assert.deepEqual(normalizeSettings(), DEFAULTS);
 });

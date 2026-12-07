@@ -5,6 +5,9 @@ export default {
     COPY_BUTTON_TEXT: 'Kopieren',
     TYPE: 'Art',
     REQUIRED: 'Erforderlich',
+    CUSTOM_NAME: 'Eigener Branch-Name',
+    CUSTOM_NAME_PLACEHOLDER: 'Branch-Name eingeben',
+    CLEAR: 'Leeren',
   },
   en: {
     COPY_GIT_COMMAND: 'Copy git checkout command',
@@ -12,6 +15,9 @@ export default {
     COPY_BUTTON_TEXT: 'Copy',
     TYPE: 'Type',
     REQUIRED: 'Required',
+    CUSTOM_NAME: 'Custom branch name',
+    CUSTOM_NAME_PLACEHOLDER: 'Enter branch name',
+    CLEAR: 'Clear',
   },
   fr: {
     COPY_GIT_COMMAND: 'Copier la commande de validation git',
@@ -19,5 +25,8 @@ export default {
     COPY_BUTTON_TEXT: 'Copier',
     TYPE: 'Type',
     REQUIRED: 'Obligatoire',
+    CUSTOM_NAME: 'Nom de branche personnalisé',
+    CUSTOM_NAME_PLACEHOLDER: 'Saisir le nom de la branche',
+    CLEAR: 'Effacer',
   },
 };

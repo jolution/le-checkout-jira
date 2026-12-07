@@ -29,6 +29,7 @@
     "zip": "npm run build && web-ext build --source-dir=dist --artifacts-dir=release --overwrite-dest",
     "release": "npx semantic-release",
     "prepare": "lefthook install",
+    "version": "node -e \"const fs=require('fs');const f='manifest.json';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/\\\"version\\\": \\\"[^\\\"]*\\\"/,'\\\"version\\\": \\\"'+process.env.npm_package_version+'\\\"'))\" && git add manifest.json",
     "firefox:lint": "npm run zip && web-ext lint --source-dir=dist",
     "firefox:run": "npm run zip && web-ext run --source-dir=dist"
   },

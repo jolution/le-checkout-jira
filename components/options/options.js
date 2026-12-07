@@ -1,5 +1,10 @@
-const { COMMAND_FORMATS, FRONTEND_DISPLAYS, DEFAULTS, validateBranchName } =
-  globalThis.LeCheckoutSettings;
+const {
+  COMMAND_FORMATS,
+  FRONTEND_DISPLAYS,
+  DEFAULTS,
+  normalizeSettings,
+  validateBranchName,
+} = globalThis.LeCheckoutSettings;
 
 const form = document.getElementById('optionsForm');
 const saveLabel = document.getElementById('saveLabel');
@@ -14,7 +19,9 @@ const readForm = () => ({
   frontendDisplay: form.branchOnly.checked
     ? FRONTEND_DISPLAYS.BRANCH_ONLY
     : FRONTEND_DISPLAYS.FULL_COMMAND,
-  hideEmojis: form.hideEmojis.checked,
+  showEmojis: form.showEmojis.checked,
+  allowCustomName: form.allowCustomName.checked,
+  prefillTitle: form.prefillTitle.checked,
 });
 
 const writeForm = (settings) => {
@@ -28,7 +35,9 @@ const writeForm = (settings) => {
   form.commandFormat.value = settings.commandFormat;
   form.branchOnly.checked =
     settings.frontendDisplay !== FRONTEND_DISPLAYS.FULL_COMMAND;
-  form.hideEmojis.checked = settings.hideEmojis;
+  form.showEmojis.checked = settings.showEmojis;
+  form.allowCustomName.checked = settings.allowCustomName;
+  form.prefillTitle.checked = settings.prefillTitle;
   render();
 };
 
@@ -51,8 +60,9 @@ function render() {
   form.customBaseBranch.hidden = !isCustom;
   form.customBaseBranch.disabled = !isCustom;
   form.customBaseBranch.required = isCustom;
+  form.prefillTitle.disabled = !settings.allowCustomName;
   // Only the branch is shown anyway, so the display option has no effect
-  document.getElementById('frontendSection').hidden =
+  document.getElementById('branchOnlyOption').hidden =
     settings.commandFormat === COMMAND_FORMATS.BRANCH_NAME;
 }
 
@@ -76,6 +86,7 @@ form.addEventListener('submit', async (event) => {
       : null;
   if (error) {
     showBranchError(error);
+    form.customBaseBranch.closest('details').open = true;
     form.customBaseBranch.focus();
     return;
   }
@@ -119,4 +130,4 @@ document.getElementById('resetBtn').addEventListener('click', async () => {
 });
 
 writeForm(DEFAULTS);
-storage?.get(DEFAULTS).then((saved) => writeForm({ ...DEFAULTS, ...saved }));
+storage?.get(null).then((saved) => writeForm(normalizeSettings(saved)));
