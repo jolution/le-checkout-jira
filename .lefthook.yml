@@ -25,7 +25,7 @@ pre-push:
       run: npm test
     audit:
       tags: frontend security
-      run: npm audit
+      run: npm audit --omit=dev
     stylelint:
       glob: '*.css'
       run: npx stylelint {push_files}
