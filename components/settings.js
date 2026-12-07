@@ -17,6 +17,7 @@ globalThis.LeCheckoutSettings = (() => {
     commandFormat: COMMAND_FORMATS.UPDATE_AND_CHECKOUT,
     frontendDisplay: FRONTEND_DISPLAYS.BRANCH_ONLY,
     showEmojis: true,
+    showPreview: true,
     allowCustomName: false,
     prefillTitle: false,
   };

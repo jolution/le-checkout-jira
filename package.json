@@ -41,9 +41,9 @@
     "concurrently": "^9.2.0",
     "lefthook": "^1.12.3",
     "playwright-core": "^1.65.2",
-    "semantic-release": "^24.2.7",
+    "semantic-release": "^26.0.1",
     "stylelint": "^16.23.1",
     "stylelint-config-standard": "^39.0.0",
-    "web-ext": "^8.9.0"
+    "web-ext": "^10.9.0"
   }
 }

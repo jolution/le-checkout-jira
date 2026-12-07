@@ -252,7 +252,7 @@ whenLoaded(() => {
             <input id="browser-extension-gitbranch__custom-name" class="text long-field" type="text" value="${getSettings().prefillTitle ? title : ''}" placeholder="${TRANSLATION.CUSTOM_NAME_PLACEHOLDER}" aria-label="${TRANSLATION.CUSTOM_NAME}">
             <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" aria-label="${TRANSLATION.CLEAR}" title="${TRANSLATION.CLEAR}">×</button>
           </div>
-          <input id="browser-extension-gitbranch__input" class="text long-field le-checkout-grid-output" readonly="readonly" aria-label="${TRANSLATION.COPY_GIT_COMMAND}" value="${window.setGitCommand(initialPrefix)}">
+          <input id="browser-extension-gitbranch__input" class="text long-field le-checkout-grid-output" readonly="readonly" ${getSettings().showPreview ? '' : 'hidden'} aria-label="${TRANSLATION.COPY_GIT_COMMAND}" value="${window.setGitCommand(initialPrefix)}">
           <button type="button" class="aui-button aui-button-primary le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
             ${copyIcon} ${TRANSLATION.COPY_BUTTON_TEXT}
           </button>
@@ -328,12 +328,18 @@ whenLoaded(() => {
       });
 
       document.addEventListener('le-checkout-settings', () => {
-        const { showEmojis, allowCustomName } = getSettings();
+        const { showEmojis, allowCustomName, showPreview } = getSettings();
         const customGroup = document.getElementById(
           'browser-extension-gitbranch__custom',
         );
         if (customGroup) {
           customGroup.hidden = !allowCustomName;
+        }
+        const previewInput = document.getElementById(
+          'browser-extension-gitbranch__input',
+        );
+        if (previewInput) {
+          previewInput.hidden = !showPreview;
         }
         for (const option of selectElem?.options ?? []) {
           if (Object.hasOwn(CONFIG.BRANCH_PREFIXES, option.value)) {

@@ -16,6 +16,7 @@ h1 {
   font-size: var(--text-xl);
   font-weight: 600;
   color: var(--text-strong);
+  white-space: nowrap;
 }
 
 h2 {
@@ -90,11 +91,13 @@ a {
   .logo {
     display: grid;
     place-items: center;
-    width: var(--size-logo);
     height: var(--size-logo);
-    background: var(--surface-low);
-    border: var(--border-width) solid var(--surface-bright);
-    border-radius: var(--radius);
+  }
+
+  .logo img {
+    display: block;
+    width: auto;
+    height: 100%;
   }
 
   .github-link {
