@@ -71,3 +71,19 @@ Dieses Dokument definiert die visuellen Design-Tokens, Farbpaletten (Dark & Ligh
 - **Sekundärer Button (*Abbrechen*):** Transparenter Hintergrund, subtiler Hover-Effekt.
 - **Radio-Cards (*Optik im Frontend*):** `8px` Radius, aktiver Zustand mit `#5aadff`-Rahmen und leicht getöntem Hintergrund.
 - **Code-Vorschau (*Befehlsvorschau*):** Hintergrund `#060d20` (Dark) bzw. `#f1f3fb` (Light), Monospace-Schrift, integrierter Copy-Button.
+
+### Jira-Vorgangsansicht
+
+Die Code-Bar in Jira Cloud und Server nutzt Atlassian-Farbtokens, ein Präfix-Dropdown und einen blauen Kopierbutton:
+
+- **Namensfeld und Vorschau aktiv:** Das Namensfeld steht zwischen Dropdown und Kopierbutton, die Vorschau darunter über die gesamte Breite.
+- **Nur Vorschau aktiv:** Die Vorschau nimmt den Platz des Namensfelds ein.
+- **Beide deaktiviert:** Dropdown und Kopierbutton stehen direkt nebeneinander.
+
+Dropdown, Eingabefeld, Vorschau und Kopierbutton sind gleich hoch. Die Code-Bar beginnt bündig mit der Überschrift; eine Vorschau unterhalb der ersten Zeile schließt rechts bündig mit dem Kopierbutton ab. Die Code-Bar verwendet kein `form`-Element, damit Jira-spezifische Formularstile diese Abstände nicht überschreiben.
+
+Das Stylesheet der Code-Bar wird nur über das Erweiterungsmanifest eingebunden.
+
+In schmalen Jira-Spalten wechseln Namensfeld und Vorschau in eigene Zeilen. Im Modus „Nur Branch-Name“ zeigt die Vorschau nur den Teil nach dem Präfix, z. B. `JOL-52-design-optimization`. Die Einstellung für die vollständige Befehlsvorschau und der kopierte Inhalt bleiben unverändert.
+
+- **Kopier-Feedback:** `:active` dunkelt den Button ab (`--ds-background-brand-bold-pressed`); nach erfolgreichem Kopieren wird er für 1,5 s grün (`.is-copied`, `--ds-background-success-bold`) und zeigt „Kopiert“.

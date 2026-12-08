@@ -11,7 +11,7 @@ const {
   buildDisplay,
   validateBranchName,
 } = globalThis.LeCheckoutSettings;
-const BRANCH = 'feature/PHOEN-41-design-cards';
+const BRANCH = 'feature/JOL-41-design-cards';
 
 test('buildCommand: update_and_checkout uses the base branch', () => {
   assert.equal(
@@ -74,8 +74,8 @@ test('validateBranchName rejects invalid names', () => {
   }
 });
 
-test('buildDisplay: branch only by default, full command when enabled', () => {
-  assert.equal(buildDisplay(DEFAULTS, BRANCH), BRANCH);
+test('buildDisplay: omits the prefix in the branch preview but not in the command', () => {
+  assert.equal(buildDisplay(DEFAULTS, BRANCH), 'JOL-41-design-cards');
   assert.equal(
     buildDisplay(
       {

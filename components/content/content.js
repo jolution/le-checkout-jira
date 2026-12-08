@@ -160,8 +160,8 @@ whenLoaded(() => {
        * @param {string} prefix
        */
       window.updateGitCommand = (prefix) => {
-        const elem = document.getElementById(
-          'browser-extension-gitbranch__input',
+        const elem = containerElement.querySelector(
+          '#browser-extension-gitbranch__input',
         );
         // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
         elem.value = setGitCommand(prefix);
@@ -170,12 +170,9 @@ whenLoaded(() => {
       // TODO: maybe rename function so we don't need info what the function does ?
 
       /**
-       * Copy the content of the input field
+       * Copy the configured command, independent of the preview.
        */
       window.copyGitCommand = () => {
-        const elem = document.getElementById(
-          'browser-extension-gitbranch__input',
-        );
         const prefix =
           document.getElementById('browser-extension-gitbranch__select')
             ?.value || 'feature';
@@ -183,10 +180,35 @@ whenLoaded(() => {
           getSettings(),
           window.getBranchName(prefix),
         );
-        navigator.clipboard.writeText(command).catch(() => {
-          elem.select();
-          document.execCommand('copy');
-        });
+        const copyWithSelection = () => {
+          const previousFocus = document.activeElement;
+          const buffer = document.createElement('textarea');
+          buffer.className = 'le-checkout-copy-buffer';
+          buffer.value = command;
+          buffer.readOnly = true;
+          containerElement.append(buffer);
+          try {
+            buffer.select();
+            if (!document.execCommand('copy')) {
+              logThis('Could not copy the Git command');
+              return false;
+            }
+            return true;
+          } catch (error) {
+            logThis(`Could not copy the Git command: ${error}`);
+            return false;
+          } finally {
+            buffer.remove();
+            previousFocus?.focus({ preventScroll: true });
+          }
+        };
+
+        if (navigator.clipboard?.writeText) {
+          return navigator.clipboard
+            .writeText(command)
+            .then(() => true, copyWithSelection);
+        }
+        return Promise.resolve(copyWithSelection());
       };
 
       /**
@@ -233,65 +255,53 @@ whenLoaded(() => {
         return window.LeCheckoutSettings.buildDisplay(getSettings(), branch);
       };
 
-      const cloudCopyIcon = `<span aria-hidden="true" class="css-1f7zkuy" style="--icon-primary-color: currentColor; --icon-secondary-color: #FFFFFF;"><svg width="24" height="24" viewBox="0 0 24 24" role="presentation"><g fill="currentColor"><path d="M10 19h8V8h-8v11zM8 7.992C8 6.892 8.902 6 10.009 6h7.982C19.101 6 20 6.893 20 7.992v11.016c0 1.1-.902 1.992-2.009 1.992H10.01A2.001 2.001 0 018 19.008V7.992z"></path><path d="M5 16V4.992C5 3.892 5.902 3 7.009 3H15v13H5zm2 0h8V5H7v11z"></path></g></svg></span>`;
-      const onPremiseCopyIcon = `<span class="aui-icon aui-icon-small aui-iconfont-copy icon-copy"></span>`;
-
       const initialPrefix =
         typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature';
 
-      const controlsGrid = (copyIcon) => `
-        <form class="aui le-checkout-grid" id="browser-extension-gitbranch__form">
-          <label for="browser-extension-gitbranch__select" class="visually-hidden">
-            ${TRANSLATION.TYPE} (${TRANSLATION.REQUIRED})
-          </label>
-          <select id="browser-extension-gitbranch__select" class="aui-button le-checkout-grid-select">
-            <option hidden disabled value>${TRANSLATION.SELECT_PROMPT}</option>
-            ${window.prefixesSelectOptions()}
-          </select>
-          <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${getSettings().allowCustomName ? '' : 'hidden'}>
-            <input id="browser-extension-gitbranch__custom-name" class="text long-field" type="text" value="${getSettings().prefillTitle ? title : ''}" placeholder="${TRANSLATION.CUSTOM_NAME_PLACEHOLDER}" aria-label="${TRANSLATION.CUSTOM_NAME}">
+      const icon = (shape) => `
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"
+          stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+      const chevronIcon = icon('<path d="m3 6 5 5 5-5"/>');
+      const branchIcon = icon(
+        '<circle cx="4" cy="3" r="1.75"/><circle cx="4" cy="13" r="1.75"/><circle cx="12" cy="3" r="1.75"/><path d="M4 4.75v6.5M12 4.75C12 7 10 8 8 8s-4 1-4 3.25"/>',
+      );
+      const copyIcon = icon(
+        '<rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M3.5 10H2.5A1.5 1.5 0 0 1 1 8.5v-6A1.5 1.5 0 0 1 2.5 1h6A1.5 1.5 0 0 1 10 2.5v1"/>',
+      );
+      const { allowCustomName, prefillTitle, showPreview } = getSettings();
+      const controlsGrid = `
+        <div class="le-checkout-grid" id="browser-extension-gitbranch__form">
+          <div class="le-checkout-grid-select">
+            <select id="browser-extension-gitbranch__select" aria-label="${TRANSLATION.TYPE}">
+              ${window.prefixesSelectOptions()}
+            </select>
+            ${chevronIcon}
+          </div>
+          <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${allowCustomName ? '' : 'hidden'}>
+            <input id="browser-extension-gitbranch__custom-name" type="text" value="${prefillTitle ? title : ''}" placeholder="${TRANSLATION.CUSTOM_NAME_PLACEHOLDER}" aria-label="${TRANSLATION.CUSTOM_NAME}">
             <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" aria-label="${TRANSLATION.CLEAR}" title="${TRANSLATION.CLEAR}">×</button>
           </div>
-          <input id="browser-extension-gitbranch__input" class="text long-field le-checkout-grid-output" readonly="readonly" ${getSettings().showPreview ? '' : 'hidden'} aria-label="${TRANSLATION.COPY_GIT_COMMAND}" value="${window.setGitCommand(initialPrefix)}">
-          <button type="button" class="aui-button aui-button-primary le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
-            ${copyIcon} ${TRANSLATION.COPY_BUTTON_TEXT}
+          <div id="browser-extension-gitbranch__preview" class="le-checkout-grid-output" ${showPreview ? '' : 'hidden'}>
+            ${branchIcon}
+            <input id="browser-extension-gitbranch__input" type="text" readonly aria-label="${TRANSLATION.PREVIEW}">
+          </div>
+          <button type="button" class="le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
+            ${copyIcon}
+            <span class="le-checkout-copy-label">
+              <span class="le-checkout-copy-default">${TRANSLATION.COPY_BUTTON_TEXT}</span>
+              <span class="le-checkout-copy-done" aria-hidden="true">${TRANSLATION.COPIED}</span>
+            </span>
           </button>
-        </form>`;
+        </div>`;
 
-      // TODO: extract to separate files and export ?
-      const cloudContent = `
-				<details open class="jira-cloud-details">
-				    <summary aria-label="Details">${TRANSLATION.COPY_GIT_COMMAND}</summary>
-						<div>
-							${controlsGrid(cloudCopyIcon)}
-						</div>
-                </details>`;
-
-      const onPromiseContent = `
-				<div id="gitbranch-devstatus" class="module toggle-wrap">
-					<div id="gitbranch-devstatus_heading" class="mod-header">
-						<button class="aui-button toggle-title" aria-label="Gitbranch" aria-controls="gitbranch-devstatus" aria-expanded="false">
-							<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14">
-								<g fill="none" fill-rule="evenodd">
-									<path d="M3.29175 4.793c-.389.392-.389 1.027 0 1.419l2.939 2.965c.218.215.5.322.779.322s.556-.107.769-.322l2.93-2.955c.388-.392.388-1.027 0-1.419-.389-.392-1.018-.392-1.406 0l-2.298 2.317-2.307-2.327c-.194-.195-.449-.293-.703-.293-.255 0-.51.098-.703.293z" fill="#344563">
-									</path>
-								</g>
-							</svg>
-						</button>
-						<h4 class="toggle-title" id="gitbranch-devstatus-label">
-							${TRANSLATION.COPY_GIT_COMMAND}
-						</h4>
-						<ul class="ops"></ul>
-					</div>
-					<div class="mod-content">
-						<div class="message-container">
-							${controlsGrid(onPremiseCopyIcon)}
-						</div>
-					</div>
-				</div>`;
-
-      const container = isJiraCloud() ? cloudContent : onPromiseContent;
-      containerElement.insertAdjacentHTML('afterbegin', container);
+      containerElement.insertAdjacentHTML(
+        'afterbegin',
+        `<details open class="le-checkout-details">
+          <summary><span class="le-checkout-summary-icon">${chevronIcon}</span> ${TRANSLATION.COPY_GIT_COMMAND}</summary>
+          ${controlsGrid}
+        </details>`,
+      );
+      window.updateGitCommand(initialPrefix);
 
       const selectElem = document.getElementById(
         'browser-extension-gitbranch__select',
@@ -309,11 +319,6 @@ whenLoaded(() => {
       const customNameInput = document.getElementById(
         'browser-extension-gitbranch__custom-name',
       );
-      document
-        .getElementById('browser-extension-gitbranch__form')
-        ?.addEventListener('submit', (event) => {
-          event.preventDefault();
-        });
       document
         .getElementById('browser-extension-gitbranch__custom-clear')
         ?.addEventListener('click', () => {
@@ -335,11 +340,11 @@ whenLoaded(() => {
         if (customGroup) {
           customGroup.hidden = !allowCustomName;
         }
-        const previewInput = document.getElementById(
-          'browser-extension-gitbranch__input',
+        const preview = document.getElementById(
+          'browser-extension-gitbranch__preview',
         );
-        if (previewInput) {
-          previewInput.hidden = !showPreview;
+        if (preview) {
+          preview.hidden = !showPreview;
         }
         for (const option of selectElem?.options ?? []) {
           if (Object.hasOwn(CONFIG.BRANCH_PREFIXES, option.value)) {
@@ -353,8 +358,16 @@ whenLoaded(() => {
         'browser-extension-gitbranch__copy-btn',
       );
       if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
-          window.copyGitCommand();
+        let resetTimer;
+        copyBtn.addEventListener('click', async () => {
+          if (!(await window.copyGitCommand())) {
+            return;
+          }
+          clearTimeout(resetTimer);
+          copyBtn.classList.add('is-copied');
+          resetTimer = setTimeout(() => {
+            copyBtn.classList.remove('is-copied');
+          }, 1500);
         });
       }
     } else {

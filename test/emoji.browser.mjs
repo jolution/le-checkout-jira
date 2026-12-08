@@ -7,6 +7,13 @@ let browser;
 let context;
 
 before(async () => {
+  const manifest = JSON.parse(
+    await readFile(new URL('../manifest.json', import.meta.url), 'utf8'),
+  );
+  const contentStyles = manifest.content_scripts
+    .flatMap(({ css }) => css ?? [])
+    .map((path) => `<link rel="stylesheet" href="${path}">`)
+    .join('');
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   context = await browser.newContext();
   await context.addInitScript(() => {
@@ -42,7 +49,7 @@ before(async () => {
     if (pathname === '/browse/TEST-1') {
       await route.fulfill({
         contentType: 'text/html',
-        body: `<!doctype html><html lang="en"><head></head><body>
+        body: `<!doctype html><html lang="en"><head>${contentStyles}</head><body>
           <h1 id="summary-val">Example issue</h1><span id="type-val">Story</span>
           <div id="viewissue-devstatus-panel"></div>
           <script>window.JIRA = { Issue: { getIssueId: () => 1, getIssueKey: () => 'TEST-1' } };</script>
@@ -105,7 +112,7 @@ test('emoji setting persists and updates Jira without changing the selected pref
   assert.equal(await select.inputValue(), 'fix');
   assert.equal(
     await jira.locator('#browser-extension-gitbranch__input').inputValue(),
-    'fix/TEST-1-example-issue',
+    'TEST-1-example-issue',
   );
 
   await options.reload();
@@ -130,10 +137,116 @@ test('emoji setting persists and updates Jira without changing the selected pref
   assert.equal(await checkbox.isChecked(), true);
   assert.equal(
     await jira.locator('#browser-extension-gitbranch__input').inputValue(),
-    command.replace('fix/', 'feature/'),
+    command,
   );
   await jira.close();
   await options.close();
+});
+
+test('Jira code bar reflows with its settings and keeps the prefix when copying', async () => {
+  const jira = await context.newPage();
+  try {
+    await jira.goto('http://jira.test/browse/TEST-1');
+    const select = jira.locator('#browser-extension-gitbranch__select');
+    const name = jira.locator('#browser-extension-gitbranch__custom-name');
+    const preview = jira.locator('#browser-extension-gitbranch__preview');
+    const output = jira.locator('#browser-extension-gitbranch__input');
+    const copy = jira.locator('#browser-extension-gitbranch__copy-btn');
+    const applySettings = (settings) =>
+      jira.evaluate((settings) => {
+        document.documentElement.dataset.leCheckoutSettings =
+          JSON.stringify(settings);
+        document.dispatchEvent(new CustomEvent('le-checkout-settings'));
+      }, settings);
+
+    await select.waitFor();
+    await applySettings({ allowCustomName: true });
+    await name.fill('Mein Branch');
+    assert.equal(await output.inputValue(), 'TEST-1-mein-branch');
+    assert.equal(
+      await jira
+        .locator('link[href="/components/content/content.css"]')
+        .count(),
+      1,
+    );
+    await jira.addStyleTag({
+      content: `
+        details form > div:is(:first-child, :has(input[readonly])) {
+          padding-inline: 12px !important;
+        }
+        details form :is(input:not([readonly]), button) {
+          max-block-size: 40px !important;
+        }
+      `,
+    });
+    const summary = jira.locator(
+      '#browser-extension-gitbranch__container summary',
+    );
+    const heading = await summary.boundingBox();
+    const prefix = await select.boundingBox();
+    const field = await name.boundingBox();
+    const button = await copy.boundingBox();
+    const code = await output.boundingBox();
+    assert.equal(prefix.x, heading.x);
+    assert.equal(code.x, heading.x);
+    assert.equal(code.x + code.width, button.x + button.width);
+    assert.equal(field.x - (prefix.x + prefix.width), 10);
+    assert.equal(button.x - (field.x + field.width), 10);
+    assert.equal(field.y, prefix.y);
+    assert.equal(button.y, prefix.y);
+    assert.equal(field.height, prefix.height);
+    assert.equal(button.height, prefix.height);
+    assert.equal(code.height, prefix.height);
+    assert.equal(prefix.y - (heading.y + heading.height), 14);
+    assert.equal(code.y - (prefix.y + prefix.height), 12);
+
+    await applySettings({ allowCustomName: false });
+    assert.equal(await name.isVisible(), false);
+    assert.equal(await output.inputValue(), 'TEST-1-example-issue');
+    assert.equal((await preview.boundingBox()).y, (await copy.boundingBox()).y);
+    await jira.setViewportSize({ width: 360, height: 640 });
+    assert.ok((await preview.boundingBox()).y > (await copy.boundingBox()).y);
+    const previewBox = await preview.boundingBox();
+    assert.ok(previewBox.x + previewBox.width <= 360);
+
+    await applySettings({ showPreview: false, commandFormat: 'checkout_only' });
+    assert.equal(await preview.isVisible(), false);
+    await select.selectOption('fix');
+    const prefixBox = await select.boundingBox();
+    const copyBox = await copy.boundingBox();
+    assert.equal(copyBox.y, prefixBox.y);
+    assert.ok(copyBox.x - (prefixBox.x + prefixBox.width) <= 12);
+    await jira.evaluate(() => {
+      // Exercise the fallback on Jira Server without a secure context.
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+      document.execCommand = (action) => {
+        window.copiedText = action === 'copy' && document.activeElement.value;
+        return true;
+      };
+    });
+    const widthBefore = (await copy.boundingBox()).width;
+    await copy.click();
+    await jira.waitForFunction(() =>
+      document
+        .getElementById('browser-extension-gitbranch__copy-btn')
+        .classList.contains('is-copied'),
+    );
+    assert.equal(
+      await copy.locator('.le-checkout-copy-done').isVisible(),
+      true,
+    );
+    assert.equal(
+      await copy.locator('.le-checkout-copy-default').isVisible(),
+      false,
+    );
+    assert.equal((await copy.boundingBox()).width, widthBefore);
+    assert.equal(
+      await jira.evaluate(() => window.copiedText),
+      'git checkout -b fix/TEST-1-example-issue',
+    );
+  } finally {
+    await jira.close();
+  }
 });
 
 test('options close only after saving succeeds', async () => {

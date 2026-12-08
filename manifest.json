@@ -24,8 +24,7 @@
         "/components/content/language.js",
         "/components/content/inject.js",
         "/components/content/utils.js",
-        "/components/content/content.js",
-        "/components/content/content.css"
+        "/components/content/content.js"
       ],
       "matches": ["<all_urls>"]
     }

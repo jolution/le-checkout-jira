@@ -1,176 +1,271 @@
 #browser-extension-gitbranch__container {
+    --le-checkout-neutral: var(--ds-background-neutral, #f1f2f4);
+    --le-checkout-neutral-hover: var(--ds-background-neutral-hovered, #dcdfe4);
+    --le-checkout-border: var(--ds-border, #dcdfe4);
+    --le-checkout-subtle: var(--ds-text-subtle, #44546f);
+    --le-checkout-brand: var(--ds-background-brand-bold, #0052cc);
+    --le-checkout-brand-hover: var(--ds-background-brand-bold-hovered, #0747a6);
+
     margin-top: 1rem;
+    color: var(--ds-text, #172b4d);
+    container-type: inline-size;
 }
 
-#browser-extension-gitbranch__table {
-    justify-content: space-between;
+html[data-color-mode="dark"] #browser-extension-gitbranch__container {
+    --le-checkout-neutral: var(--ds-background-neutral, #282e33);
+    --le-checkout-neutral-hover: var(--ds-background-neutral-hovered, #38414a);
+    --le-checkout-border: var(--ds-border, #454f59);
+    --le-checkout-subtle: var(--ds-text-subtle, #9fadbc);
+
+    color: var(--ds-text, #b6c2cf);
 }
 
-#browser-extension-gitbranch__select {
-    padding: 0.25rem 2rem 0.25rem 0.5rem;
-    max-width: 100%;
-    box-sizing: border-box;
-    text-overflow: ellipsis;
-    border-radius: 0.1875rem;
-    border: 0;
-}
-
-#browser-extension-gitbranch__select option {
-    background-color: #fff
-}
-
-.flex-container {
+#browser-extension-gitbranch__container summary {
     display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-.space-between {
-    justify-content: space-between;
+#browser-extension-gitbranch__container summary::-webkit-details-marker {
+    display: none;
 }
 
-/* ID selector so Jira's AUI form styles (margins, heights, max-widths) don't win */
+#browser-extension-gitbranch__container .le-checkout-summary-icon {
+    display: flex;
+    flex: none;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--le-checkout-neutral);
+    color: var(--le-checkout-subtle);
+}
+
+#browser-extension-gitbranch__container details:not([open]) .le-checkout-summary-icon {
+    rotate: -90deg;
+}
+
 #browser-extension-gitbranch__form.le-checkout-grid {
     display: grid;
-    grid-template-columns: max-content 1fr auto;
-    gap: 0.75rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "prefix field copy";
+    gap: 0.75rem 0.625rem;
     align-items: center;
-    max-width: 48rem;
-    margin: 0.8rem 0 0;
+    max-width: 44.5rem;
+    margin: 0.875rem 0 0;
     padding: 0;
 }
 
-#browser-extension-gitbranch__form.le-checkout-grid > :not(label, .le-checkout-grid-custom),
-#browser-extension-gitbranch__form .le-checkout-grid-custom > input {
+#browser-extension-gitbranch__form:has(> .le-checkout-grid-custom:not([hidden]) + .le-checkout-grid-output:not([hidden])) {
+    grid-template-areas:
+        "prefix field copy"
+        "preview preview preview";
+}
+
+#browser-extension-gitbranch__form:has(> .le-checkout-grid-custom[hidden] + .le-checkout-grid-output[hidden]) {
+    grid-template-columns: auto auto;
+    grid-template-areas: "prefix copy";
+    justify-content: start;
+}
+
+#browser-extension-gitbranch__form :is(select, input, .le-checkout-grid-copy) {
     box-sizing: border-box;
-    width: 100%;
-    max-width: none;
+    height: 2.6875rem;
+    min-height: 0;
+    max-height: none;
     min-width: 0;
-    height: 2.5rem;
+    max-width: none;
     margin: 0;
-    padding: 0 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid transparent;
     border-radius: 0.25rem;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+}
+
+#browser-extension-gitbranch__form > :is(.le-checkout-grid-select, .le-checkout-grid-custom, .le-checkout-grid-output) {
+    margin: 0;
+    padding: 0;
+}
+
+#browser-extension-gitbranch__form :is(select, input) {
+    width: 100%;
+    text-overflow: ellipsis;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-select {
+    grid-area: prefix;
+    display: grid;
+    align-items: center;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-select > * {
+    grid-area: 1 / 1;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-select select {
+    appearance: none;
+    padding-right: 2rem;
+    background: var(--le-checkout-neutral);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-select select:hover {
+    background: var(--le-checkout-neutral-hover);
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-select svg {
+    justify-self: end;
+    margin-right: 0.75rem;
+    color: var(--le-checkout-subtle);
+    pointer-events: none;
 }
 
 #browser-extension-gitbranch__form .le-checkout-grid-custom {
-    grid-area: 1 / 2;
+    grid-area: field;
     display: grid;
     align-items: center;
     min-width: 0;
 }
 
-/* Input and clear button share one cell, the button sits on top at the right */
 #browser-extension-gitbranch__form .le-checkout-grid-custom > * {
     grid-area: 1 / 1;
 }
 
-#browser-extension-gitbranch__form .le-checkout-grid-custom > input {
+#browser-extension-gitbranch__form .le-checkout-grid-custom input {
     padding-right: 2.25rem;
+    border-color: var(--le-checkout-border);
+    background: var(--ds-background-input, transparent);
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-custom input::placeholder {
+    color: var(--ds-text-subtlest, #626f86);
 }
 
 #browser-extension-gitbranch__form .le-checkout-grid-clear {
     justify-self: end;
     margin-right: 0.375rem;
-    display: grid;
-    place-items: center;
     width: 1.5rem;
     height: 1.5rem;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: inherit;
+    color: var(--le-checkout-subtle);
     font-size: 1.125rem;
     line-height: 1;
     cursor: pointer;
-    opacity: 0.6;
 }
 
-#browser-extension-gitbranch__form .le-checkout-grid-clear:hover,
-#browser-extension-gitbranch__form .le-checkout-grid-clear:focus-visible {
-    opacity: 1;
-  /* stylelint-disable-next-line */
-    background: var(--ds-background-neutral-hovered, #DFE1E6);
-}
-
-#browser-extension-gitbranch__form .le-checkout-grid-custom > input:placeholder-shown + .le-checkout-grid-clear {
-    display: none;
+#browser-extension-gitbranch__form .le-checkout-grid-clear:hover {
+    background: var(--le-checkout-neutral-hover);
 }
 
 #browser-extension-gitbranch__form .le-checkout-grid-output {
-    grid-area: 2 / 1 / auto / -1;
-    text-overflow: ellipsis;
+    grid-area: field;
+    display: grid;
+    align-items: center;
+    min-width: 0;
 }
 
-#browser-extension-gitbranch__form .le-checkout-grid-custom[hidden] + .le-checkout-grid-output {
-    grid-area: 1 / 2;
+#browser-extension-gitbranch__form .le-checkout-grid-custom:not([hidden]) + .le-checkout-grid-output {
+    grid-area: preview;
 }
 
-#browser-extension-gitbranch__form.le-checkout-grid:has(> .le-checkout-grid-custom[hidden]):has(> .le-checkout-grid-output[hidden]) {
-    grid-template-columns: 1fr 1fr;
+#browser-extension-gitbranch__form .le-checkout-grid-output > * {
+    grid-area: 1 / 1;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-output input {
+    padding-left: 2.75rem;
+    border-color: var(--le-checkout-border);
+    background: var(--le-checkout-neutral);
+    font: 1rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-output svg {
+    z-index: 1;
+    margin-left: 0.875rem;
+    color: var(--le-checkout-subtle);
+    pointer-events: none;
 }
 
 #browser-extension-gitbranch__form .le-checkout-grid-copy {
-    grid-area: 1 / 3;
+    grid-area: copy;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
-    white-space: nowrap;
+    gap: 0.5rem;
+    background: var(--le-checkout-brand);
+    color: var(--ds-text-inverse, #fff);
+    font-weight: 500;
+    cursor: pointer;
 }
 
-#browser-extension-gitbranch__form .le-checkout-grid-output[hidden] + .le-checkout-grid-copy {
-    grid-area: auto;
+#browser-extension-gitbranch__form .le-checkout-copy-label {
+    display: grid;
 }
 
-#browser-extension-gitbranch__form [hidden] {
+#browser-extension-gitbranch__form .le-checkout-copy-label > span {
+    grid-area: 1 / 1;
+    text-align: center;
+}
+
+#browser-extension-gitbranch__form .le-checkout-copy-done,
+#browser-extension-gitbranch__form .is-copied .le-checkout-copy-default {
+    visibility: hidden;
+}
+
+#browser-extension-gitbranch__form .is-copied .le-checkout-copy-done {
+    visibility: visible;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-copy:hover {
+    background: var(--le-checkout-brand-hover);
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-copy:active {
+    background: var(--ds-background-brand-bold-pressed, #09326c);
+    scale: 0.97;
+}
+
+#browser-extension-gitbranch__form .le-checkout-grid-copy.is-copied {
+    background: var(--ds-background-success-bold, #1f845a);
+}
+
+#browser-extension-gitbranch__container :is(summary, button, select, input):focus-visible {
+    outline: 2px solid var(--ds-border-focused, #388bff);
+    outline-offset: 2px;
+}
+
+#browser-extension-gitbranch__form [hidden],
+#browser-extension-gitbranch__form input:placeholder-shown + .le-checkout-grid-clear {
     display: none;
 }
 
-#browser-extension-gitbranch__form > label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+#browser-extension-gitbranch__container .le-checkout-copy-buffer {
+    position: fixed;
+    inset: 0 auto auto 0;
+    opacity: 0;
+    pointer-events: none;
 }
 
-#browser-extension-gitbranch__form #browser-extension-gitbranch__input[readonly] {
-  /* stylelint-disable-next-line */
-    background-color: var(--ds-background-disabled, #F4F5F7);
-  /* stylelint-disable-next-line */
-    color: var(--ds-text-subtle, #42526E);
-    font-family: monospace;
-    cursor: default;
-}
+@container (width < 27rem) {
+    #browser-extension-gitbranch__form.le-checkout-grid {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "prefix copy"
+            "field field";
+    }
 
-.ml-1 {
-    margin-left: 1rem;
-}
-
-.w-100 {
-    width: 100%;
-}
-
-.maxw-36 {
-    max-width: 36rem;
-}
-
-/* TODO: add html[data-color-mode="light"] */
-/* TODO: add postcss for nesting css */
-
-.jira-cloud-details {
-    /* stylelint-disable-next-line */
-    --border-settings: 0.0625rem solid var(--ds-border, #DFE1E6);
-  /* stylelint-disable-next-line */
-    background-color: var(--ds-surface-overlay, #fff);
-  /* stylelint-disable-next-line */
-    padding: var(--ds-space-100, 0.5rem);
-    border-radius: 0.25rem;
-    position: sticky;
-}
-
-.jira-cloud-details button {
-    display: flex;
+    #browser-extension-gitbranch__form:has(> .le-checkout-grid-custom:not([hidden]) + .le-checkout-grid-output:not([hidden])) {
+        grid-template-areas:
+            "prefix copy"
+            "field field"
+            "preview preview";
+    }
 }

@@ -6,20 +6,6 @@ function injectScript(file_path, tag) {
   node.appendChild(script);
 }
 
-function injectStyleRel(file_path, tag) {
-  const node = document.getElementsByTagName(tag)[0];
-  const style = document.createElement('link');
-  style.setAttribute('rel', 'stylesheet');
-  style.setAttribute('type', 'text/css');
-  style.setAttribute('href', file_path);
-  node.appendChild(style);
-}
-
-injectStyleRel(
-  // biome-ignore lint/correctness/noUndeclaredVariables: Chrome extension
-  chrome.runtime.getURL('/components/content/content.css'),
-  'head',
-);
 // The page script has no access to chrome.storage, so the options are handed over via a data attribute
 const SETTINGS_EVENT = 'le-checkout-settings';
 const publishSettings = (settings) => {

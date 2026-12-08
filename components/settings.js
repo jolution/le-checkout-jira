@@ -45,11 +45,11 @@ globalThis.LeCheckoutSettings = (() => {
     return `git checkout ${base} && git pull origin ${base} && git checkout -b ${branch}`;
   };
 
-  // What the Jira input shows; copying always uses buildCommand
+  // The selector already shows the prefix; copying still uses the full branch.
   const buildDisplay = (settings, branch) =>
     settings.frontendDisplay === FRONTEND_DISPLAYS.FULL_COMMAND
       ? buildCommand(settings, branch)
-      : branch;
+      : branch.slice(branch.indexOf('/') + 1);
 
   // Rules from `git check-ref-format --branch`; returns an error message or null
   const validateBranchName = (name) => {
