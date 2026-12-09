@@ -66,6 +66,10 @@ const whenLoaded = (callback) => {
   window.addEventListener('load', callback, { once: true });
 };
 
+const CLOUD_TARGET_SELECTOR =
+  '[data-testid="work-item-layout.layout-sidebar.reorder-section.details"]';
+
+// TODO: replace the polling and ABORT_ON_TRYS with a MutationObserver waiting for the target element
 whenLoaded(() => {
   logThis('Page fully loaded');
   let TRYS = 0;
@@ -76,6 +80,12 @@ whenLoaded(() => {
     if (TRYS > CONFIG.ABORT_ON_TRYS) {
       clearInterval(waitForJIRA);
       logThis('JIRA not available');
+      return;
+    }
+
+    // The sidebar renders later than the header, so wait for it on Jira Cloud
+    if (isJiraCloud() && !document.querySelector(CLOUD_TARGET_SELECTOR)) {
+      TRYS++;
       return;
     }
 
@@ -127,7 +137,7 @@ whenLoaded(() => {
       containerElement.id = 'browser-extension-gitbranch__container';
 
       const devStatusPanel = isJiraCloud()
-        ? document.getElementById('jira-issue-header-actions') // cloud
+        ? document.querySelector(CLOUD_TARGET_SELECTOR) // cloud
         : document.getElementById('viewissue-devstatus-panel'); // onPremise
 
       if (!devStatusPanel) {

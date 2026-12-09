@@ -8,7 +8,11 @@
   "host_permissions": ["https://*.atlassian.net/*", "https://*/browse/*"],
   "content_scripts": [
     {
-      "matches": ["https://*/browse/*", "https://*.atlassian.net/browse/*"],
+      "matches": [
+        "https://*/browse/*",
+        "https://*.atlassian.net/browse/*",
+        "https://*.atlassian.net/jira/browse/*"
+      ],
       "css": ["/components/content/content.css"],
       "js": ["/components/content/inject.js"],
       "all_frames": true,
