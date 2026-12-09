@@ -11,17 +11,17 @@ const LOG_LEVEL = {
 };
 
 const BRANCH_PREFIXES = {
-  feature: '🍕',
+  feature: '✨',
   fix: '🐛',
   docs: '📝',
-  style: '✨',
-  refactor: '🔨',
-  build: '🤖',
-  ci: '🔁',
+  style: '🎨',
+  refactor: '♻️',
+  build: '📦',
+  ci: '👷',
   perf: '⚡',
   test: '✅',
-  chore: '📦',
-  research: '🔍',
+  chore: '🔧',
+  revert: '⏪',
 };
 
 const CONFIG = {

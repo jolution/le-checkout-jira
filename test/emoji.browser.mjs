@@ -86,7 +86,7 @@ test('emoji setting persists and updates Jira without changing the selected pref
   await select.waitFor();
   assert.equal(
     await select.locator('option[value="feature"]').textContent(),
-    '🍕 feature',
+    '✨ feature',
   );
   await select.selectOption('fix');
   const command = await jira
@@ -99,7 +99,6 @@ test('emoji setting persists and updates Jira without changing the selected pref
   assert.equal(await checkbox.isChecked(), true);
   await options.getByText('Git-Befehl', { exact: true }).click();
   await options.getByText('Nur Branch-Name', { exact: true }).click();
-  await options.getByText('Optik im Frontend', { exact: true }).click();
   assert.equal(await checkbox.isVisible(), true);
   await checkbox.uncheck();
   await options.locator('#saveBtn').click();
@@ -132,7 +131,7 @@ test('emoji setting persists and updates Jira without changing the selected pref
     () =>
       document.querySelector(
         '#browser-extension-gitbranch__select option[value="feature"]',
-      ).textContent === '🍕 feature',
+      ).textContent === '✨ feature',
   );
   assert.equal(await checkbox.isChecked(), true);
   assert.equal(
@@ -306,7 +305,7 @@ test('options tab closes after saving and popup layout remains scrollable', asyn
     await options
       .getByRole('link', { name: 'Contribute' })
       .getAttribute('href'),
-    'https://github.com/jolution/le-checkout-jira',
+    'https://github.com/jolution/le-checkout-jira?tab=contributing-ov-file#contributing',
   );
   assert.equal(
     await options.evaluate(

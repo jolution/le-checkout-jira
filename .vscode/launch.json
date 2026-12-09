@@ -21,7 +21,7 @@
       "name": "🔁 Rebuild dist",
       "type": "node-terminal",
       "request": "launch",
-      "command": "rm -rf dist && npm run build",
+      "command": "rm -rf dist && npm run build && exit",
       "cwd": "${workspaceFolder}"
     },
     {
