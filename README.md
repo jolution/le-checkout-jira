@@ -25,7 +25,7 @@ _Gitbranch Generator Browser Extension_
 
 ## 📚 Summary
 
-This is a Chrome browser extension that generates a git branch name based on the current jira issue key and the issue
+This is a Chrome and Firefox browser extension that generates a git branch name based on the current jira issue key and the issue
 summary.
 
 :package: If you use GitHub, have a look at the alpha Test-Version of [GitHub Version](https://github.com/jolution/le-checkout-github).
@@ -63,7 +63,7 @@ We recommend using the store versions for the best experience, as they are autom
 
 ### 📦 Installation from Source for Development
 
-1. Download the latest release with GitHub CLI:
+1. Clone the repository with GitHub CLI:
    `gh repo clone jolution/le-checkout-jira`
 2. Navigate into the project directory and build the extension:
    ```bash
@@ -72,17 +72,22 @@ We recommend using the store versions for the best experience, as they are autom
 3. Open the Extension Management page by navigating to `chrome://extensions`.
 4. Enable Developer Mode by clicking the toggle switch next to **Developer mode**.
 5. Click the **LOAD UNPACKED** button and select the extension directory named `dist`.
-6. Open a new tab and open the company jira on promise ticket directly. On the right sidebar you will find the extension.
+6. Open a Jira ticket directly (Jira Cloud `*.atlassian.net/browse/...` or Jira On-Premise `.../browse/...`). On the right sidebar you will find the extension.
+
+To test in Firefox, run `npm run firefox:run` (builds the extension and starts Firefox with it loaded).
 
 Run unit tests with `npm test`. Run the browser integration test with
 `npm run test:browser` (requires Google Chrome).
 
 ## Updating
 
-### Chrome
+Store versions (Chrome Web Store, Firefox Add-ons) are updated automatically.
 
-1. Open the Extension Management page by navigating to `chrome://extensions`.
-2. Click the **Update** button.
+### Chrome (unpacked development build)
+
+1. Pull the latest changes and rebuild: `git pull && npm run build`.
+2. Open the Extension Management page by navigating to `chrome://extensions`.
+3. Click the **Update** button.
 
 ## ✨Features
 
@@ -91,8 +96,20 @@ Why Use this Extension?
 - Direct integration of the Jira ID
 - Avoid typos in ID
 - Avoid omitting the prefix
-- Optionally hide emojis in the prefix selector
 - Quick setup using copy and paste
+
+### ⚙️ Options
+
+Configurable via the extension popup / options page:
+
+- **Base branch:** choose the default base branch (or enter a custom one)
+- **Custom branch name:** enter your own name instead of the ticket title, optionally prefilled with the title
+- **Git command format:**
+  - update base branch first (`git checkout <base> && git pull origin <base> && git checkout -b <branch>`)
+  - checkout only (`git checkout -b <branch>`)
+  - branch name only
+- **Terminal:** POSIX-style `&&` (Bash, Git Bash, zsh, cmd, PowerShell 7+) or Windows PowerShell 5.1
+- **Display:** show only the branch name instead of the full command, hide emojis in the prefix selector, hide the preview field
 
 ## ❓FAQ
 
@@ -140,8 +157,9 @@ Once the shared library is in place, the **GitHub version** will be updated to m
 - [x] Firefox extension version in Firefox Add-ons
 - [x] Design the popup Component
 - [x] Setup option to toggle emojis
+- [x] Custom title inputs (Community request)
+- [x] Configurable base branch and git command format
 - [ ] Subtask handling
-- [ ] Custom title inputs (Community request)
 - [ ] Optimized design for Jira On-Premise and Jira Cloud
 - [ ] Integration into the popup variant of the ticket
 - [ ] Setup option to hide specific branch prefixes
@@ -169,14 +187,11 @@ We’re excited about what’s ahead!
 
 ## 💎 Sponsor (in alphabetical order)
 
-### Atos & Eviden
+### Atos
 
-We are grateful for the support from [Atos](https://atos.net) and [Eviden](https://eviden.com), which enables us to continue our open source work.
+We are grateful for the support from [Atos](https://atos.net), which enables us to continue our open source work.
 
-<div style="display: flex; gap: 20px; align-items: center;">
-  <img style="max-width: 100px;" width="100" src="https://raw.githubusercontent.com/DE-AMS-AD-VAPPS/brand/refs/heads/main/assets/atos_logo--blue.svg" alt="Atos logo">
-  <img style="max-width: 100px;" width="100" src="https://raw.githubusercontent.com/DE-AMS-AD-VAPPS/brand/main/assets/eviden-logo.svg" alt="Eviden logo">
-</div>
+<img style="max-width: 100px;" width="100" src="https://raw.githubusercontent.com/DE-AMS-AD-VAPPS/brand/refs/heads/main/assets/atos_logo--blue.svg" alt="Atos logo">
 
 ### JetBrains
 
