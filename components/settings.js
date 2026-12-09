@@ -11,10 +11,16 @@ globalThis.LeCheckoutSettings = (() => {
     FULL_COMMAND: 'full_command',
   });
 
+  const SHELLS = Object.freeze({
+    POSIX: 'posix',
+    POWERSHELL: 'powershell',
+  });
+
   const DEFAULTS = {
     baseBranch: 'main',
     customBaseBranch: '',
     commandFormat: COMMAND_FORMATS.UPDATE_AND_CHECKOUT,
+    shell: SHELLS.POSIX,
     frontendDisplay: FRONTEND_DISPLAYS.BRANCH_ONLY,
     showEmojis: true,
     showPreview: true,
@@ -42,7 +48,15 @@ globalThis.LeCheckoutSettings = (() => {
       return `git checkout -b ${branch}`;
     }
     const base = resolveBaseBranch(settings);
-    return `git checkout ${base} && git pull origin ${base} && git checkout -b ${branch}`;
+    const steps = [
+      `git checkout ${base}`,
+      `git pull origin ${base}`,
+      `git checkout -b ${branch}`,
+    ];
+    // Windows PowerShell 5.1 has no `&&`; `if ($?)` keeps the stop-on-error semantics
+    return settings.shell === SHELLS.POWERSHELL
+      ? steps.reduce((command, step) => `${command}; if ($?) { ${step} }`)
+      : steps.join(' && ');
   };
 
   // The selector already shows the prefix; copying still uses the full branch.
@@ -91,6 +105,7 @@ globalThis.LeCheckoutSettings = (() => {
   return {
     COMMAND_FORMATS,
     FRONTEND_DISPLAYS,
+    SHELLS,
     DEFAULTS,
     normalizeSettings,
     resolveBaseBranch,

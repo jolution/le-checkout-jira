@@ -5,6 +5,7 @@ import '../components/settings.js';
 const {
   COMMAND_FORMATS,
   FRONTEND_DISPLAYS,
+  SHELLS,
   DEFAULTS,
   normalizeSettings,
   buildCommand,
@@ -27,6 +28,16 @@ test('buildCommand: custom base branch', () => {
       BRANCH,
     ),
     `git checkout release/v2 && git pull origin release/v2 && git checkout -b ${BRANCH}`,
+  );
+});
+
+test('buildCommand: Windows PowerShell avoids && but stops on errors', () => {
+  assert.equal(
+    buildCommand(
+      { ...DEFAULTS, baseBranch: 'develop', shell: SHELLS.POWERSHELL },
+      BRANCH,
+    ),
+    `git checkout develop; if ($?) { git pull origin develop }; if ($?) { git checkout -b ${BRANCH} }`,
   );
 });
 

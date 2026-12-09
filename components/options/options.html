@@ -90,6 +90,13 @@
                 </span>
               </label>
             </div>
+            <label id="shellOption">
+              <span class="radio-title">Terminal</span>
+              <select name="shell" class="input" aria-label="Terminal">
+                <option value="posix">Bash / Git-Bash / zsh / cmd / PowerShell 7+ (&amp;&amp;)</option>
+                <option value="powershell">Windows PowerShell 5.1 (; if ($?) { … })</option>
+              </select>
+            </label>
             <label id="branchOnlyOption" class="checkbox">
               <input type="checkbox" name="branchOnly" checked />
               <span>Statt dem Befehl nur den Branch-Namen anzeigen <span class="radio-hint">z.B. JOL-41-design-cards – beim Kopieren kommt trotzdem der ganze Befehl</span></span>

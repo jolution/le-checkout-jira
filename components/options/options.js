@@ -16,6 +16,7 @@ const readForm = () => ({
   baseBranch: form.baseBranch.value,
   customBaseBranch: form.customBaseBranch.value.trim(),
   commandFormat: form.commandFormat.value || DEFAULTS.commandFormat,
+  shell: form.shell.value || DEFAULTS.shell,
   frontendDisplay: form.branchOnly.checked
     ? FRONTEND_DISPLAYS.BRANCH_ONLY
     : FRONTEND_DISPLAYS.FULL_COMMAND,
@@ -34,6 +35,7 @@ const writeForm = (settings) => {
     ? settings.customBaseBranch
     : settings.baseBranch;
   form.commandFormat.value = settings.commandFormat;
+  form.shell.value = settings.shell;
   form.branchOnly.checked =
     settings.frontendDisplay !== FRONTEND_DISPLAYS.FULL_COMMAND;
   form.showEmojis.checked = settings.showEmojis;
@@ -63,6 +65,8 @@ function render() {
   form.customBaseBranch.disabled = !isCustom;
   form.customBaseBranch.required = isCustom;
   form.prefillTitle.disabled = !settings.allowCustomName;
+  document.getElementById('shellOption').hidden =
+    settings.commandFormat !== COMMAND_FORMATS.UPDATE_AND_CHECKOUT;
   // Display option has no effect without preview or when only the branch is copied anyway
   document.getElementById('branchOnlyOption').hidden =
     !settings.showPreview ||
