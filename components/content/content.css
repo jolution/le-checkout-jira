@@ -182,7 +182,7 @@ html[data-color-mode="dark"] #browser-extension-gitbranch__container {
 
 #browser-extension-gitbranch__form .le-checkout-grid-output input {
     padding-left: 2.75rem;
-    border-color: var(--le-checkout-border);
+    border: 0;
     background: var(--le-checkout-neutral);
     font: 1rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
