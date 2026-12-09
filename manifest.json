@@ -9,7 +9,7 @@
   "content_scripts": [
     {
       "matches": ["https://*/browse/*", "https://*.atlassian.net/browse/*"],
-      "css": ["/components/popup/popup.css", "/components/content/content.css"],
+      "css": ["/components/content/content.css"],
       "js": ["/components/content/inject.js"],
       "all_frames": true,
       "run_at": "document_end"
