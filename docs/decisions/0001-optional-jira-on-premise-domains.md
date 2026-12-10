@@ -47,6 +47,12 @@ Persist configured domains across browser restarts and extension updates. Treat 
 
 This proposal is not accepted until its product value is confirmed. If it is worthwhile, validate the browser behavior with a technical spike before implementation.
 
+## Illustrative UI
+
+The mockup below illustrates the proposed Jira installation settings. It is a visual aid, not a binding UI specification.
+
+![Illustrative mockup of Jira installation settings, including Cloud and On-Premise domains and permission states](assets/jira-installations-mockup.png)
+
 ## Consequences
 
 - Users can configure only the Jira On-Premise hosts they need.
