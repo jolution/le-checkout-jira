@@ -103,5 +103,11 @@
       "attributePosition": "auto"
     }
   },
-  "overrides": [{ "include": ["*.{js,ts}"], "linter": { "rules": {} } }]
+  "overrides": [
+    { "include": ["*.{js,ts}"], "linter": { "rules": {} } },
+    {
+      "include": ["test/extension.e2e.mjs"],
+      "javascript": { "globals": ["gBrowser", "Services"] }
+    }
+  ]
 }

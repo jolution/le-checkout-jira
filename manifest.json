@@ -54,7 +54,10 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "lecheckout-jira@jolution.de"
+      "id": "lecheckout-jira@jolution.de",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }
