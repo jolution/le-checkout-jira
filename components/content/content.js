@@ -8,7 +8,7 @@
  */
 
 import CONFIG from '../config.js';
-import TRANSLATION from './language.js';
+import { localize } from '../locales/i18n.js';
 import { insertAfter, isJiraCloud, logThis } from './utils.js';
 
 function getSettings() {
@@ -282,24 +282,24 @@ whenLoaded(() => {
       const controlsGrid = `
         <div class="le-checkout-grid" id="browser-extension-gitbranch__form">
           <div class="le-checkout-grid-select">
-            <select id="browser-extension-gitbranch__select" aria-label="${TRANSLATION.TYPE}">
+            <select id="browser-extension-gitbranch__select" data-i18n-aria-label="panel.type">
               ${window.prefixesSelectOptions()}
             </select>
             ${chevronIcon}
           </div>
           <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${allowCustomName ? '' : 'hidden'}>
-            <input id="browser-extension-gitbranch__custom-name" type="text" value="${prefillTitle ? title : ''}" placeholder="${TRANSLATION.CUSTOM_NAME_PLACEHOLDER}" aria-label="${TRANSLATION.CUSTOM_NAME}">
-            <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" aria-label="${TRANSLATION.CLEAR}" title="${TRANSLATION.CLEAR}">×</button>
+            <input id="browser-extension-gitbranch__custom-name" type="text" value="${prefillTitle ? title : ''}" data-i18n-aria-label="panel.customName" data-i18n-placeholder="panel.customPlaceholder">
+            <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" data-i18n-aria-label="panel.clear" data-i18n-title="panel.clear">×</button>
           </div>
           <div id="browser-extension-gitbranch__preview" class="le-checkout-grid-output" ${showPreview ? '' : 'hidden'}>
             ${branchIcon}
-            <input id="browser-extension-gitbranch__input" type="text" readonly aria-label="${TRANSLATION.PREVIEW}">
+            <input id="browser-extension-gitbranch__input" type="text" readonly data-i18n-aria-label="panel.preview">
           </div>
           <button type="button" class="le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
             ${copyIcon}
             <span class="le-checkout-copy-label">
-              <span class="le-checkout-copy-default">${TRANSLATION.COPY_BUTTON_TEXT}</span>
-              <span class="le-checkout-copy-done" aria-hidden="true">${TRANSLATION.COPIED}</span>
+              <span class="le-checkout-copy-default" data-i18n="panel.copy"></span>
+              <span class="le-checkout-copy-done" aria-hidden="true" data-i18n="panel.copied"></span>
             </span>
           </button>
         </div>`;
@@ -307,10 +307,11 @@ whenLoaded(() => {
       containerElement.insertAdjacentHTML(
         'afterbegin',
         `<details open class="le-checkout-details">
-          <summary><span class="le-checkout-summary-icon">${chevronIcon}</span> ${TRANSLATION.COPY_GIT_COMMAND}</summary>
+          <summary><span class="le-checkout-summary-icon">${chevronIcon}</span> <span data-i18n="panel.summary"></span></summary>
           ${controlsGrid}
         </details>`,
       );
+      localize(containerElement, getSettings().language);
       window.updateGitCommand(initialPrefix);
 
       const selectElem = document.getElementById(
@@ -343,7 +344,9 @@ whenLoaded(() => {
       });
 
       document.addEventListener('le-checkout-settings', () => {
-        const { showEmojis, allowCustomName, showPreview } = getSettings();
+        const { showEmojis, allowCustomName, showPreview, language } =
+          getSettings();
+        localize(containerElement, language);
         const customGroup = document.getElementById(
           'browser-extension-gitbranch__custom',
         );

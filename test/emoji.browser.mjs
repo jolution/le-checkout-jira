@@ -15,7 +15,7 @@ before(async () => {
     .map((path) => `<link rel="stylesheet" href="${path}">`)
     .join('');
   browser = await chromium.launch({ channel: 'chrome', headless: true });
-  context = await browser.newContext();
+  context = await browser.newContext({ locale: 'de-DE' });
   await context.addInitScript(() => {
     const key = 'test-settings';
     const read = () => JSON.parse(localStorage.getItem(key) || '{}');
@@ -69,7 +69,9 @@ before(async () => {
         ? 'text/html'
         : pathname.endsWith('.css')
           ? 'text/css'
-          : 'image/svg+xml';
+          : pathname.endsWith('.json')
+            ? 'application/json'
+            : 'image/svg+xml';
     await route.fulfill({ contentType, body });
   });
 });
@@ -289,6 +291,68 @@ test('options close only after saving succeeds', async () => {
   );
   assert.equal(await options.evaluate(() => window.closeCalls), 0);
   await options.close();
+});
+
+const openFrenchOptions = async () => {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { value: ['it', 'fr-CA'] });
+    window.close = () => {
+      // Prevent the options page from closing during the test.
+    };
+  });
+  await page.goto('http://jira.test/components/options/options.html');
+  return page;
+};
+const savedSettings = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('test-settings')));
+
+test('language AUTO matches the browser and a manual choice persists', async () => {
+  const page = await openFrenchOptions();
+  const language = page.locator('#language');
+  const saveLabel = page.locator('#saveLabel');
+  assert.equal(await saveLabel.innerText(), 'Enregistrer');
+  assert.equal(await language.inputValue(), 'auto');
+  assert.deepEqual(await language.locator('option').allTextContents(), [
+    '🌐 AUTO',
+    '🌐 DE',
+    '🌐 EN',
+    '🌐 FR',
+  ]);
+  await page.locator('#saveBtn').click();
+  assert.equal((await savedSettings(page)).language, 'auto');
+
+  const jira = await context.newPage();
+  await jira.goto('http://jira.test/browse/TEST-1');
+  await jira.getByRole('button', { name: 'Kopieren', exact: true }).waitFor();
+  await page.selectOption('#language', 'en');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await jira.getByRole('button', { name: 'Copy', exact: true }).waitFor();
+  await jira.reload();
+  await jira.getByRole('button', { name: 'Copy', exact: true }).waitFor();
+  await jira.close();
+
+  await page.reload();
+  assert.equal(await language.inputValue(), 'en');
+  assert.equal(await saveLabel.innerText(), 'Save');
+  await page.selectOption('#language', 'auto');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.reload();
+  assert.equal(await language.inputValue(), 'auto');
+  assert.equal(await saveLabel.innerText(), 'Enregistrer');
+  await page.evaluate(() => localStorage.removeItem('test-settings'));
+  await page.close();
+});
+
+test('French footer keeps links and buttons on one row at popup width', async () => {
+  const page = await openFrenchOptions();
+  await page.setViewportSize({ width: 640, height: 600 });
+  const links = await page.locator('.footer-left').boundingBox();
+  const buttons = await page.locator('.footer-right').boundingBox();
+  assert.ok(
+    buttons.y < links.y + links.height && links.y < buttons.y + buttons.height,
+  );
+  await page.close();
 });
 
 test('options tab closes after saving and popup layout remains scrollable', async () => {

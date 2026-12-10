@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LeCheckout – Optionen</title>
+    <title data-i18n="options.title">LeCheckout – Optionen</title>
     <link rel="stylesheet" href="vars.css" />
     <link rel="stylesheet" href="options.css" />
   </head>
@@ -13,9 +13,15 @@
         <div class="logo"><img src="le-checkout-white.svg" alt="LeCheckout Logo" width="23" height="28" /></div>
         <div>
           <h1>LeCheckout — Branch Name Generator</h1>
-          <p class="subtitle">Optionen</p>
+          <p class="subtitle" data-i18n="options.subtitle">Optionen</p>
         </div>
-        <a class="github-link" href="https://github.com/jolution/le-checkout-jira" target="_blank" rel="noopener noreferrer" aria-label="GitHub-Repository öffnen" title="GitHub-Repository">
+        <select id="language" data-i18n-aria-label="options.language" aria-label="Sprache">
+          <option value="auto">🌐 AUTO</option>
+          <option value="de" lang="de">🌐 DE</option>
+          <option value="en" lang="en">🌐 EN</option>
+          <option value="fr" lang="fr">🌐 FR</option>
+        </select>
+        <a class="github-link" href="https://github.com/jolution/le-checkout-jira" target="_blank" rel="noopener noreferrer" data-i18n-aria-label="options.openRepo" aria-label="GitHub-Repository öffnen" data-i18n-title="options.repo" title="GitHub-Repository">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.27 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
         </a>
       </header>
@@ -23,16 +29,16 @@
       <form id="optionsForm" class="sections" novalidate>
         <details class="card collapsible">
           <summary>
-            <h2>Branches</h2>
-            <p class="description">Basis-Branch und Herkunft des Branch-Namens.</p>
+            <h2 data-i18n="options.branches">Branches</h2>
+            <p class="description" data-i18n="options.branchesHint">Basis-Branch und Herkunft des Branch-Namens.</p>
           </summary>
-          <p id="baseBranchDesc" class="description">Standard-Branch, auf dem neue Feature-Branches basieren:</p>
+          <p id="baseBranchDesc" class="description" data-i18n="options.baseBranch">Standard-Branch, auf dem neue Feature-Branches basieren:</p>
           <div class="radio-grid radio-grid-stack">
             <div class="select-wrap">
               <select id="baseBranch" name="baseBranch" aria-labelledby="baseBranchDesc">
                 <option value="main">main</option>
                 <option value="develop">develop</option>
-                <option value="custom">custom</option>
+                <option value="custom" data-i18n="options.custom">custom</option>
               </select>
             </div>
             <input
@@ -40,8 +46,8 @@
               name="customBaseBranch"
               class="input"
               type="text"
-              placeholder="Eigener Basis-Branch (z.B. release/v2)"
-              aria-label="Eigener Basis-Branch"
+              data-i18n-placeholder="options.customPlaceholder" placeholder="Eigener Basis-Branch (z.B. release/v2)"
+              data-i18n-aria-label="options.customBase" aria-label="Eigener Basis-Branch"
               autocomplete="off"
               spellcheck="false"
               aria-describedby="customBaseBranchError"
@@ -49,27 +55,27 @@
             <p id="customBaseBranchError" class="field-error" role="alert" hidden>Bitte Branch-Namen angeben</p>
             <label class="checkbox">
               <input type="checkbox" name="allowCustomName" />
-              <span>Eigenen Branch-Namen statt Ticket-Titel eingeben können</span>
+              <span data-i18n="options.allowCustom">Eigenen Branch-Namen statt Ticket-Titel eingeben können</span>
             </label>
             <label class="checkbox">
               <input type="checkbox" name="prefillTitle" />
-              <span>Ticket-Titel als Vorbelegung übernehmen <span class="radio-hint">Sonst startet das Feld leer – leer bleibt trotzdem der Titel die Grundlage</span></span>
+              <span><span data-i18n="options.prefill">Ticket-Titel als Vorbelegung übernehmen</span> <span class="radio-hint" data-i18n="options.prefillHint">Sonst startet das Feld leer – leer bleibt trotzdem der Titel die Grundlage</span></span>
             </label>
           </div>
         </details>
 
         <details class="card collapsible">
           <summary>
-            <h2>Git-Befehl</h2>
-            <p class="description">Definiere, wie der Git-Befehl beim Kopieren zusammengesetzt wird.</p>
+            <h2 data-i18n="options.command">Git-Befehl</h2>
+            <p class="description" data-i18n="options.commandHint">Definiere, wie der Git-Befehl beim Kopieren zusammengesetzt wird.</p>
           </summary>
           <div class="radio-grid radio-grid-stack">
-            <div class="radio-grid radio-grid-stack" role="radiogroup" aria-label="Befehlsformat">
+            <div class="radio-grid radio-grid-stack" role="radiogroup" data-i18n-aria-label="options.commandFormat" aria-label="Befehlsformat">
               <label class="radio-card">
                 <input type="radio" name="commandFormat" value="update_and_checkout" checked />
                 <span class="radio-dot" aria-hidden="true"></span>
                 <span>
-                  <span class="radio-title">Basis-Branch vorab aktualisieren</span>
+                  <span class="radio-title" data-i18n="options.update">Basis-Branch vorab aktualisieren</span>
                   <span class="radio-hint">git checkout &lt;basis&gt; &amp;&amp; git pull origin &lt;basis&gt; &amp;&amp; git checkout -b &lt;branch&gt;</span>
                 </span>
               </label>
@@ -77,7 +83,7 @@
                 <input type="radio" name="commandFormat" value="checkout_only" />
                 <span class="radio-dot" aria-hidden="true"></span>
                 <span>
-                  <span class="radio-title">Nur Checkout</span>
+                  <span class="radio-title" data-i18n="options.checkout">Nur Checkout</span>
                   <span class="radio-hint">git checkout -b &lt;branch&gt;</span>
                 </span>
               </label>
@@ -85,8 +91,8 @@
                 <input type="radio" name="commandFormat" value="branch_name" />
                 <span class="radio-dot" aria-hidden="true"></span>
                 <span>
-                  <span class="radio-title">Nur Branch-Name</span>
-                  <span class="radio-hint">Kein Befehl, nur der Name wird kopiert</span>
+                  <span class="radio-title" data-i18n="options.branchName">Nur Branch-Name</span>
+                  <span class="radio-hint" data-i18n="options.branchNameHint">Kein Befehl, nur der Name wird kopiert</span>
                 </span>
               </label>
             </div>
@@ -99,24 +105,24 @@
             </label>
             <label id="branchOnlyOption" class="checkbox">
               <input type="checkbox" name="branchOnly" checked />
-              <span>Statt dem Befehl nur den Branch-Namen anzeigen <span class="radio-hint">z.B. JOL-41-design-cards – beim Kopieren kommt trotzdem der ganze Befehl</span></span>
+              <span><span data-i18n="options.branchOnly">Statt dem Befehl nur den Branch-Namen anzeigen</span> <span class="radio-hint" data-i18n="options.branchOnlyHint">z.B. JOL-41-design-cards – beim Kopieren kommt trotzdem der ganze Befehl</span></span>
             </label>
           </div>
         </details>
 
         <details class="card collapsible" open>
           <summary>
-            <h2>Optik im Frontend</h2>
-            <p class="description">Lege fest, wie das Panel in Jira aussieht.</p>
+            <h2 data-i18n="options.appearance">Optik im Frontend</h2>
+            <p class="description" data-i18n="options.appearanceHint">Lege fest, wie das Panel in Jira aussieht.</p>
           </summary>
           <div class="radio-grid radio-grid-stack">
             <label class="checkbox">
               <input type="checkbox" name="showEmojis" checked />
-              <span>Emojis in der Präfix-Auswahl anzeigen</span>
+              <span data-i18n="options.emojis">Emojis in der Präfix-Auswahl anzeigen</span>
             </label>
             <label class="checkbox">
               <input type="checkbox" name="showPreview" checked />
-              <span>Vorschau-Feld anzeigen <span class="radio-hint">Das schreibgeschützte Feld mit Branch bzw. Befehl – Kopieren funktioniert auch ohne</span></span>
+              <span><span data-i18n="options.preview">Vorschau-Feld anzeigen</span> <span class="radio-hint" data-i18n="options.previewHint">Das schreibgeschützte Feld mit Branch bzw. Befehl – Kopieren funktioniert auch ohne</span></span>
             </label>
           </div>
         </details>
@@ -125,28 +131,28 @@
           <div class="footer-left">
             <a class="star-link" href="https://github.com/jolution/le-checkout-jira" target="_blank" rel="noopener noreferrer">
               <svg class="icon-star" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
-              Star Repo
+              <span data-i18n="options.star">Star Repo</span>
             </a>
             <a class="star-link" href="https://github.com/jolution/le-checkout-jira?tab=contributing-ov-file#contributing" target="_blank" rel="noopener noreferrer">
               <span aria-hidden="true">🚀</span>
-              Contribute
+              <span data-i18n="options.contribute">Contribute</span>
             </a>
             <a class="star-link" href="https://github.com/sponsors/jolution" target="_blank" rel="noopener noreferrer">
               <svg class="icon-heart" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg>
-              Sponsor
+              <span data-i18n="options.sponsor">Sponsor</span>
             </a>
           </div>
           <div class="footer-right">
-            <button id="resetBtn" type="button" class="btn btn-secondary">Abbrechen</button>
+            <button id="resetBtn" type="button" class="btn btn-secondary" data-i18n="options.cancel">Abbrechen</button>
             <button id="saveBtn" type="submit" class="btn btn-primary">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-              <span id="saveLabel" aria-live="polite">Speichern</span>
+              <span id="saveLabel" aria-live="polite" data-i18n="options.save">Speichern</span>
             </button>
           </div>
         </footer>
       </form>
     </main>
     <script src="../settings.js" defer></script>
-    <script src="options.js" defer></script>
+    <script src="options.js" type="module"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-// Classic script (no ES module) so it also works in options.html opened via file://
+// Classic script (no ES module): Jira pages load it via a plain <script> tag
 globalThis.LeCheckoutSettings = (() => {
   const COMMAND_FORMATS = Object.freeze({
     UPDATE_AND_CHECKOUT: 'update_and_checkout',
@@ -17,6 +17,7 @@ globalThis.LeCheckoutSettings = (() => {
   });
 
   const DEFAULTS = {
+    language: 'auto',
     baseBranch: 'main',
     customBaseBranch: '',
     commandFormat: COMMAND_FORMATS.UPDATE_AND_CHECKOUT,
@@ -68,41 +69,54 @@ globalThis.LeCheckoutSettings = (() => {
   // Rules from `git check-ref-format --branch`; returns an error message or null
   const validateBranchName = (name) => {
     if (!name) {
-      return 'Bitte Branch-Namen angeben';
+      return 'validation.required';
     }
     if (/\s/.test(name)) {
-      return 'Leerzeichen sind nicht erlaubt';
+      return 'validation.spaces';
     }
     // biome-ignore lint/suspicious/noControlCharactersInRegex: git forbids control characters
     if (/[\x00-\x1f\x7f~^:?*[\\]/.test(name)) {
-      return 'Nicht erlaubt: ~ ^ : ? * [ \\';
+      return 'validation.characters';
     }
     if (name.startsWith('-')) {
-      return 'Darf nicht mit „-“ beginnen';
+      return 'validation.leadingDash';
     }
     if (name === '@' || name.includes('@{')) {
-      return '„@“ allein und „@{“ sind nicht erlaubt';
+      return 'validation.at';
     }
     if (name.includes('..')) {
-      return '„..“ ist nicht erlaubt';
+      return 'validation.doubleDot';
     }
     if (name.startsWith('/') || name.endsWith('/') || name.includes('//')) {
-      return 'Ungültige Verwendung von „/“';
+      return 'validation.slash';
     }
     if (name.endsWith('.')) {
-      return 'Darf nicht mit „.“ enden';
+      return 'validation.trailingDot';
     }
     if (
       name
         .split('/')
         .some((part) => part.startsWith('.') || part.endsWith('.lock'))
     ) {
-      return 'Teile dürfen nicht mit „.“ beginnen oder auf „.lock“ enden';
+      return 'validation.component';
     }
     return null;
   };
 
+  const LANGUAGES = Object.freeze(['de', 'en', 'fr']);
+  const FALLBACK_LANGUAGE = LANGUAGES[0];
+
+  const resolveLanguage = (choice) =>
+    LANGUAGES.includes(choice)
+      ? choice
+      : [...(navigator.languages ?? []), navigator.language]
+          .map((tag) => tag?.toLowerCase().split('-')[0])
+          .find((tag) => LANGUAGES.includes(tag)) ?? FALLBACK_LANGUAGE;
+
   return {
+    LANGUAGES,
+    FALLBACK_LANGUAGE,
+    resolveLanguage,
     COMMAND_FORMATS,
     FRONTEND_DISPLAYS,
     SHELLS,

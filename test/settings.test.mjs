@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import '../components/settings.js';
+import de from '../components/locales/de.json' with { type: 'json' };
+import en from '../components/locales/en.json' with { type: 'json' };
+import fr from '../components/locales/fr.json' with { type: 'json' };
 
 const {
   COMMAND_FORMATS,
@@ -13,6 +16,12 @@ const {
   validateBranchName,
 } = globalThis.LeCheckoutSettings;
 const BRANCH = 'feature/JOL-41-design-cards';
+
+test('locales define the same translation keys', () => {
+  const keys = Object.keys(de).sort();
+  assert.deepEqual(Object.keys(en).sort(), keys);
+  assert.deepEqual(Object.keys(fr).sort(), keys);
+});
 
 test('buildCommand: update_and_checkout uses the base branch', () => {
   assert.equal(

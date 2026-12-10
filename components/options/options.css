@@ -100,10 +100,20 @@ a {
     height: 100%;
   }
 
+  #language {
+    width: auto;
+    margin-left: auto;
+    padding: var(--space-input);
+    background: transparent;
+    color: var(--text-dim);
+    border-color: transparent;
+    cursor: pointer;
+    font-size: var(--text-xs);
+  }
+
   .github-link {
     display: grid;
     place-items: center;
-    margin-left: auto;
     width: var(--size-logo);
     height: var(--size-logo);
     color: var(--text-dim);

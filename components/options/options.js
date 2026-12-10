@@ -1,7 +1,10 @@
+import { localize, translate } from '../locales/i18n.js';
+
 const {
   COMMAND_FORMATS,
   FRONTEND_DISPLAYS,
   DEFAULTS,
+  FALLBACK_LANGUAGE,
   normalizeSettings,
   validateBranchName,
 } = globalThis.LeCheckoutSettings;
@@ -11,8 +14,18 @@ const saveLabel = document.getElementById('saveLabel');
 const customError = document.getElementById('customBaseBranchError');
 
 const storage = globalThis.chrome?.storage?.sync;
+const language = document.getElementById('language');
+let lang = FALLBACK_LANGUAGE;
+const applyLanguage = () => {
+  lang = localize(document.documentElement, language.value);
+};
+language.addEventListener('change', () => {
+  applyLanguage();
+  render();
+});
 
 const readForm = () => ({
+  language: language.value,
   baseBranch: form.baseBranch.value,
   customBaseBranch: form.customBaseBranch.value.trim(),
   commandFormat: form.commandFormat.value || DEFAULTS.commandFormat,
@@ -27,6 +40,11 @@ const readForm = () => ({
 });
 
 const writeForm = (settings) => {
+  language.value = settings.language;
+  if (!language.value) {
+    language.value = DEFAULTS.language;
+  }
+  applyLanguage();
   const isKnownBranch = [...form.baseBranch.options].some(
     (option) => option.value === settings.baseBranch,
   );
@@ -46,7 +64,7 @@ const writeForm = (settings) => {
 };
 
 const showBranchError = (message) => {
-  customError.textContent = message ?? '';
+  customError.textContent = message ? translate(lang, message) : '';
   customError.hidden = !message;
   if (message) {
     form.customBaseBranch.setAttribute('aria-invalid', 'true');
@@ -74,10 +92,10 @@ function render() {
 }
 
 const showSaved = () => {
-  saveLabel.textContent = 'Gespeichert ✓';
+  saveLabel.textContent = translate(lang, 'options.saved');
   clearTimeout(showSaved.timer);
   showSaved.timer = setTimeout(() => {
-    saveLabel.textContent = 'Speichern';
+    saveLabel.textContent = translate(lang, 'options.save');
   }, 2000);
 };
 
@@ -104,7 +122,7 @@ form.addEventListener('submit', async (event) => {
     await storage.set(settings);
   } catch (error) {
     console.error('Einstellungen konnten nicht gespeichert werden:', error);
-    saveLabel.textContent = 'Speichern fehlgeschlagen';
+    saveLabel.textContent = translate(lang, 'options.saveFailed');
     return;
   }
 

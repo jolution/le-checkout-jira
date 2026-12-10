@@ -100,6 +100,10 @@ Why Use this Extension?
 
 ### ⚙️ Options
 
+The 🌐 selector defaults to **AUTO**: it uses the first supported browser language (DE, EN or FR), falling back to DE. Choose a specific language or switch back to **AUTO**, then select **Save** to apply the choice to the options page and the LeCheckout panel in open Jira tabs. Jira’s own interface is unaffected.
+
+Translations for the options page, validation messages and Jira panel live in [components/locales](./components/locales). Keep the same keys in all three JSON files; change their values to edit the wording.
+
 Configurable via the extension popup / options page:
 
 - **Base branch:** choose the default base branch (or enter a custom one)
