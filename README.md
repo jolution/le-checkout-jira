@@ -211,6 +211,7 @@ Once the shared library is in place, the **GitHub version** will be updated to m
 - [x] Setup option to toggle emojis
 - [x] Custom title inputs (Community request)
 - [x] Configurable base branch and git command format
+- [ ] Optional Jira On-Premise domains (pending value check and technical spike, see [ADR 0001](docs/decisions/0001-optional-jira-on-premise-domains.md))
 - [ ] Subtask handling
 - [ ] Optimized design for Jira On-Premise and Jira Cloud
 - [ ] Integration into the popup variant of the ticket
