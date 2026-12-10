@@ -17,20 +17,20 @@ const {
 } = globalThis.LeCheckoutSettings;
 const BRANCH = 'feature/JOL-41-design-cards';
 
-test('locales define the same translation keys', () => {
+test('should define the same translation keys in every locale', () => {
   const keys = Object.keys(de).sort();
   assert.deepEqual(Object.keys(en).sort(), keys);
   assert.deepEqual(Object.keys(fr).sort(), keys);
 });
 
-test('buildCommand: update_and_checkout uses the base branch', () => {
+test('should build an update_and_checkout command using the base branch', () => {
   assert.equal(
     buildCommand({ ...DEFAULTS, baseBranch: 'develop' }, BRANCH),
     `git checkout develop && git pull origin develop && git checkout -b ${BRANCH}`,
   );
 });
 
-test('buildCommand: custom base branch', () => {
+test('should build a command using a custom base branch', () => {
   assert.equal(
     buildCommand(
       { ...DEFAULTS, baseBranch: 'custom', customBaseBranch: 'release/v2' },
@@ -40,7 +40,7 @@ test('buildCommand: custom base branch', () => {
   );
 });
 
-test('buildCommand: Windows PowerShell avoids && but stops on errors', () => {
+test('should build a Windows PowerShell command that stops on errors', () => {
   assert.equal(
     buildCommand(
       { ...DEFAULTS, baseBranch: 'develop', shell: SHELLS.POWERSHELL },
@@ -50,7 +50,7 @@ test('buildCommand: Windows PowerShell avoids && but stops on errors', () => {
   );
 });
 
-test('buildCommand: checkout_only and branch_name', () => {
+test('should build checkout_only and branch_name commands', () => {
   assert.equal(
     buildCommand(
       { ...DEFAULTS, commandFormat: COMMAND_FORMATS.CHECKOUT_ONLY },
@@ -67,13 +67,13 @@ test('buildCommand: checkout_only and branch_name', () => {
   );
 });
 
-test('validateBranchName accepts valid names', () => {
+test('should accept valid branch names', () => {
   for (const name of ['main', 'release/v2', 'ok_1-2/x.y']) {
     assert.equal(validateBranchName(name), null, name);
   }
 });
 
-test('validateBranchName rejects invalid names', () => {
+test('should reject invalid branch names', () => {
   for (const name of [
     '',
     'a b',
@@ -94,7 +94,7 @@ test('validateBranchName rejects invalid names', () => {
   }
 });
 
-test('buildDisplay: omits the prefix in the branch preview but not in the command', () => {
+test('should omit the prefix in the branch preview but keep it in the command', () => {
   assert.equal(buildDisplay(DEFAULTS, BRANCH), 'JOL-41-design-cards');
   assert.equal(
     buildDisplay(
@@ -109,7 +109,7 @@ test('buildDisplay: omits the prefix in the branch preview but not in the comman
   );
 });
 
-test('normalizeSettings: migrates the old negated hideEmojis', () => {
+test('should migrate the old negated hideEmojis setting', () => {
   assert.equal(normalizeSettings({ hideEmojis: true }).showEmojis, false);
   assert.equal(normalizeSettings({ hideEmojis: false }).showEmojis, true);
   assert.equal('hideEmojis' in normalizeSettings({ hideEmojis: true }), false);

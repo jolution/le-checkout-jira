@@ -81,7 +81,7 @@ after(async () => {
   await browser?.close();
 });
 
-test('emoji setting persists and updates Jira without changing the selected prefix', async () => {
+test('should persist the emoji setting and update Jira without changing the selected prefix', async () => {
   const jira = await context.newPage();
   await jira.goto('http://jira.test/browse/TEST-1');
   const select = jira.locator('#browser-extension-gitbranch__select');
@@ -144,7 +144,7 @@ test('emoji setting persists and updates Jira without changing the selected pref
   await options.close();
 });
 
-test('Jira code bar reflows with its settings and keeps the prefix when copying', async () => {
+test('should reflow the Jira code bar with its settings and keep the prefix when copying', async () => {
   const jira = await context.newPage();
   try {
     await jira.goto('http://jira.test/browse/TEST-1');
@@ -250,7 +250,7 @@ test('Jira code bar reflows with its settings and keeps the prefix when copying'
   }
 });
 
-test('options close only after saving succeeds', async () => {
+test('should close options only after saving succeeds', async () => {
   const options = await context.newPage();
   await options.goto('http://jira.test/components/options/options.html');
   await options.evaluate(() => {
@@ -307,7 +307,7 @@ const openFrenchOptions = async () => {
 const savedSettings = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('test-settings')));
 
-test('language AUTO matches the browser and a manual choice persists', async () => {
+test('should match the browser language in AUTO mode and persist a manual choice', async () => {
   const page = await openFrenchOptions();
   const language = page.locator('#language');
   const saveLabel = page.locator('#saveLabel');
@@ -344,7 +344,7 @@ test('language AUTO matches the browser and a manual choice persists', async () 
   await page.close();
 });
 
-test('French footer keeps links and buttons on one row at popup width', async () => {
+test('should keep French footer links and buttons on one row at popup width', async () => {
   const page = await openFrenchOptions();
   await page.setViewportSize({ width: 640, height: 600 });
   const links = await page.locator('.footer-left').boundingBox();
@@ -355,7 +355,7 @@ test('French footer keeps links and buttons on one row at popup width', async ()
   await page.close();
 });
 
-test('options tab closes after saving and popup layout remains scrollable', async () => {
+test('should close the options tab after saving and keep the popup layout scrollable', async () => {
   const options = await context.newPage();
   await options.setViewportSize({ width: 640, height: 600 });
   await options.goto('http://jira.test/components/options/options.html');
@@ -404,3 +404,158 @@ test('options tab closes after saving and popup layout remains scrollable', asyn
   await options.waitForFunction(() => window.removedTab === 7);
   await options.close();
 });
+
+const openJiraAndOptions = async (stored = {}) => {
+  const jira = await context.newPage();
+  await jira.goto('http://jira.test/browse/TEST-1');
+  await jira.evaluate((stored) => {
+    localStorage.setItem('test-settings', JSON.stringify(stored));
+  }, stored);
+  await jira.reload();
+  await jira.locator('#browser-extension-gitbranch__select').waitFor();
+  const options = await context.newPage();
+  await options.goto('http://jira.test/components/options/options.html');
+  await options.evaluate(() => {
+    window.close = () => undefined;
+    for (const details of document.querySelectorAll('details')) {
+      details.open = true;
+    }
+  });
+  return { jira, options };
+};
+
+const preview = (jira) =>
+  jira.locator('#browser-extension-gitbranch__input').inputValue();
+
+const waitForPreview = (jira, expected) =>
+  jira.waitForFunction(
+    (expected) =>
+      document.getElementById('browser-extension-gitbranch__input').value ===
+      expected,
+    expected,
+  );
+
+const BRANCH = 'feature/TEST-1-example-issue';
+const FULL = { frontendDisplay: 'full_command' };
+const frSummary = JSON.parse(
+  await readFile(
+    new URL('../components/locales/fr.json', import.meta.url),
+    'utf8',
+  ),
+)['panel.summary'];
+
+const optionCases = [
+  {
+    name: 'should show the full command after disabling "branch only"',
+    change: (options) => options.locator('[name="branchOnly"]').uncheck(),
+    verify: (jira) =>
+      waitForPreview(
+        jira,
+        `git checkout main && git pull origin main && git checkout -b ${BRANCH}`,
+      ),
+  },
+  {
+    name: 'should use the selected base branch',
+    stored: FULL,
+    change: (options) => options.locator('#baseBranch').selectOption('develop'),
+    verify: (jira) =>
+      waitForPreview(
+        jira,
+        `git checkout develop && git pull origin develop && git checkout -b ${BRANCH}`,
+      ),
+  },
+  {
+    name: 'should use a custom base branch',
+    stored: FULL,
+    change: async (options) => {
+      await options.locator('#baseBranch').selectOption('custom');
+      await options.locator('#customBaseBranch').fill('release/v2');
+    },
+    verify: (jira) =>
+      waitForPreview(
+        jira,
+        `git checkout release/v2 && git pull origin release/v2 && git checkout -b ${BRANCH}`,
+      ),
+  },
+  {
+    name: 'should build a Windows PowerShell command',
+    stored: FULL,
+    change: (options) =>
+      options.locator('[name="shell"]').selectOption('powershell'),
+    verify: (jira) =>
+      waitForPreview(
+        jira,
+        `git checkout main; if ($?) { git pull origin main }; if ($?) { git checkout -b ${BRANCH} }`,
+      ),
+  },
+  {
+    name: 'should show only the checkout command',
+    stored: FULL,
+    change: (options) =>
+      options.getByText('Nur Checkout', { exact: true }).click(),
+    verify: (jira) => waitForPreview(jira, `git checkout -b ${BRANCH}`),
+  },
+  {
+    name: 'should show only the branch name',
+    stored: FULL,
+    change: (options) =>
+      options.getByText('Nur Branch-Name', { exact: true }).click(),
+    verify: (jira) => waitForPreview(jira, BRANCH),
+  },
+  {
+    name: 'should hide the preview field',
+    change: (options) => options.locator('[name="showPreview"]').uncheck(),
+    verify: (jira) =>
+      jira
+        .locator('#browser-extension-gitbranch__preview')
+        .waitFor({ state: 'hidden' }),
+  },
+  {
+    name: 'should show the custom name field and use its value',
+    change: (options) => options.locator('[name="allowCustomName"]').check(),
+    verify: async (jira) => {
+      const name = jira.locator('#browser-extension-gitbranch__custom-name');
+      await name.waitFor();
+      await name.fill('Mein Branch');
+      assert.equal(await preview(jira), 'TEST-1-mein-branch');
+    },
+  },
+  {
+    name: 'should prefill the custom name with the ticket title',
+    stored: { allowCustomName: true },
+    change: (options) => options.locator('[name="prefillTitle"]').check(),
+    verify: async (jira) => {
+      // The field value is only rendered once, so the panel needs a reload.
+      await jira.reload();
+      const name = jira.locator('#browser-extension-gitbranch__custom-name');
+      await name.waitFor();
+      assert.equal(await name.inputValue(), 'Example issue');
+    },
+  },
+  {
+    name: 'should translate the panel into the selected language',
+    stored: { language: 'de' },
+    change: (options) => options.locator('#language').selectOption('fr'),
+    verify: (jira) =>
+      jira.waitForFunction(
+        (expected) =>
+          document.querySelector('[data-i18n="panel.summary"]')?.textContent ===
+          expected,
+        frSummary,
+      ),
+  },
+];
+
+for (const { name, stored, change, verify } of optionCases) {
+  test(name, async () => {
+    const { jira, options } = await openJiraAndOptions(stored);
+    try {
+      await change(options);
+      await options.locator('#saveBtn').click();
+      await verify(jira);
+    } finally {
+      await jira.close();
+      await options.close();
+    }
+  });
+}

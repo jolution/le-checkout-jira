@@ -202,14 +202,14 @@ for (const [browserName, open] of [
   ['Firefox', openFirefox],
 ]) {
   for (const { name, host, path, branch } of scenarios) {
-    test(`${browserName} + ${name}: release ZIP injects the panel`, async (t) => {
+    test(`should inject the panel from the release ZIP in ${browserName} + ${name}`, async (t) => {
       const browser = await open(t);
       await browser.goto(`https://${host}:${port}${path}`);
       await waitFor(() => browser.run(branchValue), branch);
     });
   }
 
-  test(`${browserName}: options are saved in extension storage`, async (t) => {
+  test(`should save options in extension storage in ${browserName}`, async (t) => {
     const browser = await open(t);
     const jira = `https://127.0.0.1:${port}/browse/TEST-1`;
     await browser.goto(jira);

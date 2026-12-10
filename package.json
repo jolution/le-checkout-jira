@@ -15,6 +15,7 @@
     "test": "node --test \"test/*.test.mjs\"",
     "test:browser": "node --test test/*.browser.mjs",
     "test:e2e": "npm run zip && node --test test/*.e2e.mjs",
+    "test:all": "conc \"npm:test\" \"npm:test:browser\" \"npm:test:e2e\"",
     "check": "biome check ./",
     "lint": "conc \"npm:lint:*(!fix)\" && npm run firefox:lint",
     "lint:fix": "conc -m 1 \"npm:lint:*:fix\"",
