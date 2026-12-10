@@ -76,6 +76,8 @@ We recommend using the store versions for the best experience, as they are autom
 
 To test in Firefox, run `npm run firefox:run` (builds the extension and starts Firefox with it loaded).
 
+For local development, start **Watch dist** in VS Code or run `npm run build:watch` in a separate terminal. It builds once on startup and rebuilds `dist/` when `components/`, `public/icons/`, or `manifest.json` changes. Firefox reloads the extension automatically while `firefox:run` is active. In Chrome, click **Reload** for the extension on `chrome://extensions`.
+
 Run unit tests with `npm test`. Run the browser integration test with
 `npm run test:browser` (requires Google Chrome).
 

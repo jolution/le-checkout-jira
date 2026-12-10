@@ -25,6 +25,13 @@
       "cwd": "${workspaceFolder}"
     },
     {
+      "name": "👀 Watch dist",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run build:watch",
+      "cwd": "${workspaceFolder}"
+    },
+    {
       "name": "🧹 Lint",
       "type": "node-terminal",
       "request": "launch",

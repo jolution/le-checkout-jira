@@ -403,3 +403,67 @@ a {
     }
   }
 }
+
+.promo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-lg);
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--secondary);
+  }
+
+  .promo-logo {
+    display: grid;
+    place-items: center;
+    width: var(--size-logo);
+    height: var(--size-logo);
+    padding: var(--space-xs);
+    background: var(--surface-lowest);
+    border: var(--border-width) solid var(--surface-bright);
+    border-radius: var(--radius);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .promo-body {
+    display: grid;
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+
+  .promo-title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: center;
+    color: var(--text-strong);
+  }
+
+  .promo-badge {
+    padding: 0 var(--space-xs);
+    font-size: var(--text-xs);
+    color: var(--primary);
+    background: var(--secondary-tint);
+    border: var(--border-width) solid var(--secondary);
+    border-radius: var(--radius);
+  }
+
+  .promo-cta {
+    font-weight: 600;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  &:hover .promo-cta {
+    color: var(--primary-hover);
+  }
+}
