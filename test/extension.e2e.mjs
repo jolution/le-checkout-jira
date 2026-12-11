@@ -17,11 +17,11 @@ const releaseZip = resolve(`release/lecheckout_jira-${version}.zip`);
 
 const fixtures = {
   '/browse/TEST-1': `<!doctype html><meta charset="utf-8">
-<h1 id="summary-val">Example issue</h1><span id="type-val">Bug</span>
+<h1 id="summary-val">Example issue</h1>
 <div id="viewissue-devstatus-panel"></div>
 <script>window.JIRA = { Issue: { getIssueId: () => 1, getIssueKey: () => 'TEST-1' } };</script>`,
   // Jira Cloud renders the sidebar after the page load and has no issue id on JIRA.Issue.
-  '/browse/CLOUD-7': `<!doctype html><meta charset="utf-8">
+  '/jira/browse/CLOUD-7': `<!doctype html><meta charset="utf-8">
 <h1>Cloud issue</h1>
 <script>
   window.JIRA = { Issue: { getIssueId: () => null, getIssueKey: () => null } };
@@ -32,6 +32,15 @@ const fixtures = {
   }, 500);
 </script>`,
 };
+// Jira Cloud serves the REST API at the root; every other path under /jira/ is the SPA shell
+const CLOUD_API = {
+  '/rest/api/2/issue/CLOUD-7': {
+    fields: {
+      summary: 'Cloud bug',
+      issuetype: { name: 'Bug', subtask: false },
+    },
+  },
+};
 
 const scenarios = [
   {
@@ -39,12 +48,14 @@ const scenarios = [
     host: '127.0.0.1',
     path: '/browse/TEST-1',
     branch: 'TEST-1-example-issue',
+    prefix: 'feature',
   },
   {
     name: 'Jira Cloud',
     host: CLOUD_HOST,
-    path: '/browse/CLOUD-7',
-    branch: 'CLOUD-7-cloud-issue',
+    path: '/jira/browse/CLOUD-7',
+    branch: 'CLOUD-7-cloud-bug',
+    prefix: 'fix',
   },
 ];
 
@@ -84,7 +95,18 @@ before(async () => {
       cert: await readFile(cert),
     },
     (request, response) => {
-      const body = fixtures[request.url];
+      const { pathname } = new URL(request.url, 'https://localhost');
+      if (CLOUD_API[pathname]) {
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify(CLOUD_API[pathname]));
+        return;
+      }
+      if (pathname.startsWith('/jira/') && !fixtures[pathname]) {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        response.end('<!doctype html><title>Jira</title>');
+        return;
+      }
+      const body = fixtures[pathname];
       if (!body) {
         response.writeHead(404).end();
         return;
@@ -192,6 +214,8 @@ async function openFirefox(t) {
 
 const branchValue = () =>
   document.querySelector('#browser-extension-gitbranch__input')?.value ?? null;
+const selectedPrefix = () =>
+  document.querySelector('#browser-extension-gitbranch__select')?.value ?? null;
 const fixLabel = () =>
   document.querySelector(
     '#browser-extension-gitbranch__select option[value="fix"]',
@@ -201,11 +225,12 @@ for (const [browserName, open] of [
   ['Chrome', openChrome],
   ['Firefox', openFirefox],
 ]) {
-  for (const { name, host, path, branch } of scenarios) {
+  for (const { name, host, path, branch, prefix } of scenarios) {
     test(`should inject the panel from the release ZIP in ${browserName} + ${name}`, async (t) => {
       const browser = await open(t);
       await browser.goto(`https://${host}:${port}${path}`);
       await waitFor(() => browser.run(branchValue), branch);
+      await waitFor(() => browser.run(selectedPrefix), prefix);
     });
   }
 

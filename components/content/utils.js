@@ -16,6 +16,6 @@ export function isJiraCloud() {
   return !!window.location.hostname.endsWith('atlassian.net');
 }
 
-// export function isJiraOnPromise() {
-//     return !isJiraCloud();
-// }
+export function isJiraOnPremise() {
+  return !isJiraCloud();
+}

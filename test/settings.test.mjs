@@ -1,20 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import '../components/settings.js';
 import de from '../components/locales/de.json' with { type: 'json' };
 import en from '../components/locales/en.json' with { type: 'json' };
 import fr from '../components/locales/fr.json' with { type: 'json' };
-
-const {
+import {
   COMMAND_FORMATS,
+  DEFAULTS,
   FRONTEND_DISPLAYS,
   SHELLS,
-  DEFAULTS,
-  normalizeSettings,
   buildCommand,
   buildDisplay,
+  normalizeSettings,
   validateBranchName,
-} = globalThis.LeCheckoutSettings;
+} from '../components/settings.js';
+
 const BRANCH = 'feature/JOL-41-design-cards';
 
 test('should define the same translation keys in every locale', () => {
@@ -118,4 +117,21 @@ test('should migrate the old negated hideEmojis setting', () => {
     true,
   );
   assert.deepEqual(normalizeSettings(), DEFAULTS);
+});
+
+test('should fall back to the default base branch when the custom one is empty', () => {
+  const settings = normalizeSettings({
+    baseBranch: 'custom',
+    customBaseBranch: '',
+  });
+  assert.equal(settings.baseBranch, DEFAULTS.baseBranch);
+  assert.equal(
+    buildCommand(settings, BRANCH),
+    `git checkout main && git pull origin main && git checkout -b ${BRANCH}`,
+  );
+  assert.equal(
+    normalizeSettings({ baseBranch: 'custom', customBaseBranch: 'develop' })
+      .baseBranch,
+    'custom',
+  );
 });

@@ -24,13 +24,14 @@
       "resources": [
         "/components/locales/i18n.js",
         "/components/locales/*.json",
+        "/components/branch-name.js",
         "/components/config.js",
         "/components/settings.js",
         "/components/content/inject.js",
         "/components/content/utils.js",
         "/components/content/content.js"
       ],
-      "matches": ["<all_urls>"]
+      "matches": ["https://*/*"]
     }
   ],
   "action": {

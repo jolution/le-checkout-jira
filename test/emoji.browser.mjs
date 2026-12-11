@@ -6,6 +6,38 @@ import { chromium } from 'playwright-core';
 let browser;
 let context;
 
+const ISSUES = {
+  '/browse/TEST-1': { key: 'TEST-1', title: 'Example issue' },
+  // HTML-encoded in the fixture so the page renders the raw characters
+  '/browse/TEST-2': {
+    key: 'TEST-2',
+    title: 'Fix (neu) &amp; &quot;Test&quot; &lt;b&gt;!',
+  },
+  // The DOM title may be stale or truncated; the REST API is the reliable source
+  '/browse/TEST-4': {
+    key: 'TEST-4',
+    title: 'Crash',
+    apiType: 'Bug',
+    apiSummary: 'Crash on save',
+  },
+  '/browse/TEST-5': { key: 'TEST-5', title: 'Offline title', apiStatus: 500 },
+};
+const API_ISSUES = Object.fromEntries(
+  Object.values(ISSUES).map(
+    ({ key, apiType = 'Story', apiSummary, apiStatus = 200 }) => [
+      key,
+      {
+        status: apiStatus,
+        fields: {
+          summary: apiSummary,
+          issuetype: { name: apiType, subtask: false },
+        },
+      },
+    ],
+  ),
+);
+let issueApiDelay = 0;
+
 before(async () => {
   const manifest = JSON.parse(
     await readFile(new URL('../manifest.json', import.meta.url), 'utf8'),
@@ -46,13 +78,25 @@ before(async () => {
   });
   await context.route('http://jira.test/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    if (pathname === '/browse/TEST-1') {
+    const issue = ISSUES[pathname];
+    const apiKey = pathname.match(/^\/rest\/api\/2\/issue\/([^/]+)$/)?.[1];
+    if (apiKey && API_ISSUES[apiKey]) {
+      await new Promise((resolve) => setTimeout(resolve, issueApiDelay));
+      const { status, fields } = API_ISSUES[apiKey];
+      await route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify(status === 200 ? { fields } : {}),
+      });
+      return;
+    }
+    if (issue) {
       await route.fulfill({
         contentType: 'text/html',
         body: `<!doctype html><html lang="en"><head>${contentStyles}</head><body>
-          <h1 id="summary-val">Example issue</h1><span id="type-val">Story</span>
+          <h1 id="summary-val">${issue.title}</h1>
           <div id="viewissue-devstatus-panel"></div>
-          <script>window.JIRA = { Issue: { getIssueId: () => 1, getIssueKey: () => 'TEST-1' } };</script>
+          <script>window.JIRA = { Issue: { getIssueId: () => 1, getIssueKey: () => '${issue.key}' } };</script>
           <script src="/components/content/inject.js"></script>
         </body></html>`,
       });
@@ -91,9 +135,6 @@ test('should persist the emoji setting and update Jira without changing the sele
     '✨ feature',
   );
   await select.selectOption('fix');
-  const command = await jira
-    .locator('#browser-extension-gitbranch__input')
-    .inputValue();
 
   const options = await context.newPage();
   await options.goto('http://jira.test/components/options/options.html');
@@ -128,17 +169,19 @@ test('should persist the emoji setting and update Jira without changing the sele
       )?.textContent === 'feature',
   );
 
-  await options.locator('#resetBtn').click();
+  // Cancel discards unsaved changes instead of resetting or saving anything
+  await checkbox.check();
+  await options.locator('#cancelBtn').click();
+  await options.reload();
+  await options.waitForFunction(
+    () => !document.querySelector('[name="showEmojis"]').checked,
+  );
+  await jira.reload();
   await jira.waitForFunction(
     () =>
       document.querySelector(
         '#browser-extension-gitbranch__select option[value="feature"]',
-      ).textContent === '✨ feature',
-  );
-  assert.equal(await checkbox.isChecked(), true);
-  assert.equal(
-    await jira.locator('#browser-extension-gitbranch__input').inputValue(),
-    command,
+      )?.textContent === 'feature',
   );
   await jira.close();
   await options.close();
@@ -559,3 +602,171 @@ for (const { name, stored, change, verify } of optionCases) {
     }
   });
 }
+
+const openIssue = async (path, stored) => {
+  const jira = await context.newPage();
+  await jira.goto(`http://jira.test${path}`);
+  await jira.evaluate((stored) => {
+    localStorage.setItem('test-settings', JSON.stringify(stored));
+  }, stored);
+  await jira.reload();
+  await jira.locator('#browser-extension-gitbranch__select').waitFor();
+  return jira;
+};
+
+test('should build the branch from the raw Jira title, not its HTML-escaped form', async () => {
+  const jira = await openIssue('/browse/TEST-2', {});
+  try {
+    assert.equal(await preview(jira), 'TEST-2-fix-neu-test-b');
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should prefill the custom name with the raw Jira title', async () => {
+  const jira = await openIssue('/browse/TEST-2', {
+    allowCustomName: true,
+    prefillTitle: true,
+  });
+  try {
+    assert.equal(
+      await jira
+        .locator('#browser-extension-gitbranch__custom-name')
+        .inputValue(),
+      'Fix (neu) & "Test" <b>!',
+    );
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should not leak panel functions onto the Jira window', async () => {
+  const jira = await openIssue('/browse/TEST-1', {});
+  try {
+    const leaked = await jira.evaluate(() =>
+      [
+        'prefixesSelectOptions',
+        'updateGitCommand',
+        'copyGitCommand',
+        'getBranchName',
+        'setGitCommand',
+        'LeCheckoutSettings',
+      ].filter((name) => name in window),
+    );
+    assert.deepEqual(leaked, []);
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should re-mount the panel when Jira navigates to another issue without reload', async () => {
+  const jira = await openIssue('/browse/TEST-1', {});
+  try {
+    await jira.evaluate(() => {
+      history.pushState({}, '', '/browse/TEST-3');
+      window.JIRA.Issue.getIssueKey = () => 'TEST-3';
+      document.getElementById('summary-val').textContent = 'Second issue';
+    });
+    await jira.waitForFunction(() =>
+      document
+        .querySelector('#browser-extension-gitbranch__input')
+        ?.value.startsWith('TEST-3'),
+    );
+    assert.equal(await preview(jira), 'TEST-3-second-issue');
+    assert.equal(
+      await jira.locator('#browser-extension-gitbranch__container').count(),
+      1,
+    );
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should mount the panel when the target element renders late', async () => {
+  const jira = await context.newPage();
+  try {
+    await jira.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const target = document.getElementById('viewissue-devstatus-panel');
+        target.remove();
+        setTimeout(() => document.body.append(target), 11000);
+      });
+    });
+    await jira.goto('http://jira.test/browse/TEST-1');
+    await jira
+      .locator('#browser-extension-gitbranch__select')
+      .waitFor({ timeout: 15000 });
+  } finally {
+    await jira.close();
+  }
+});
+
+const selectedPrefix = (jira) =>
+  jira.locator('#browser-extension-gitbranch__select').inputValue();
+
+test('should preselect fix for bugs detected via the Jira REST API', async () => {
+  const jira = await openIssue('/browse/TEST-4', {});
+  try {
+    await jira.waitForFunction(
+      () =>
+        document.querySelector('#browser-extension-gitbranch__select')
+          ?.value === 'fix',
+    );
+    assert.equal(await selectedPrefix(jira), 'fix');
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should keep the prefix the user picked before the issue type arrives', async () => {
+  issueApiDelay = 1000;
+  const jira = await openIssue('/browse/TEST-4', {});
+  try {
+    await jira.selectOption('#browser-extension-gitbranch__select', 'docs');
+    await jira.waitForTimeout(1500);
+    assert.equal(await selectedPrefix(jira), 'docs');
+  } finally {
+    issueApiDelay = 0;
+    await jira.close();
+  }
+});
+
+test('should use the summary from the Jira REST API for the branch name', async () => {
+  const jira = await openIssue('/browse/TEST-4', {});
+  try {
+    await jira.waitForFunction(
+      () =>
+        document.querySelector('#browser-extension-gitbranch__input')?.value ===
+        'TEST-4-crash-on-save',
+    );
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should keep the DOM title when the Jira REST API fails', async () => {
+  const jira = await openIssue('/browse/TEST-5', {});
+  try {
+    await jira.waitForTimeout(500);
+    assert.equal(await preview(jira), 'TEST-5-offline-title');
+    assert.equal(await selectedPrefix(jira), 'feature');
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should keep a custom name the user typed before the summary arrives', async () => {
+  issueApiDelay = 1000;
+  const jira = await openIssue('/browse/TEST-4', {
+    allowCustomName: true,
+    prefillTitle: true,
+  });
+  try {
+    await jira.fill('#browser-extension-gitbranch__custom-name', 'My name');
+    await jira.waitForTimeout(1500);
+    assert.equal(await preview(jira), 'TEST-4-my-name');
+  } finally {
+    issueApiDelay = 0;
+    await jira.close();
+  }
+});

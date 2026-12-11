@@ -2,8 +2,6 @@
   "options.language": "Langue",
   "options.subtitle": "Options",
   "options.title": "LeCheckout – Options",
-  "options.openRepo": "Ouvrir le dépôt GitHub",
-  "options.repo": "Dépôt GitHub",
   "options.branches": "Branches",
   "options.branchesHint": "Branche de base et origine du nom de branche.",
   "options.baseBranch": "Branche de base par défaut des nouvelles branches :",

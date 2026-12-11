@@ -23,10 +23,5 @@ chrome.storage.onChanged.addListener((_changes, area) => {
   }
 });
 
-const settingsScript = document.createElement('script');
-// biome-ignore lint/correctness/noUndeclaredVariables: Chrome extension
-settingsScript.src = chrome.runtime.getURL('/components/settings.js');
-document.body.appendChild(settingsScript);
-
 // biome-ignore lint/correctness/noUndeclaredVariables: Chrome extension
 injectScript(chrome.runtime.getURL('/components/content/content.js'), 'body');

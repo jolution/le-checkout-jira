@@ -1,13 +1,12 @@
 import { localize, translate } from '../locales/i18n.js';
-
-const {
+import {
   COMMAND_FORMATS,
-  FRONTEND_DISPLAYS,
   DEFAULTS,
   FALLBACK_LANGUAGE,
+  FRONTEND_DISPLAYS,
   normalizeSettings,
   validateBranchName,
-} = globalThis.LeCheckoutSettings;
+} from '../settings.js';
 
 const form = document.getElementById('optionsForm');
 const saveLabel = document.getElementById('saveLabel');
@@ -143,16 +142,10 @@ async function closeOptionsPage(onError) {
   }
 }
 
-document.getElementById('resetBtn').addEventListener('click', async () => {
-  writeForm(DEFAULTS);
-  try {
-    await storage?.set(DEFAULTS);
-  } catch (error) {
-    console.error('Einstellungen konnten nicht zurückgesetzt werden:', error);
-    return;
-  }
-  await closeOptionsPage();
-});
+// Unsaved changes live only in the form, so cancelling just closes it
+document
+  .getElementById('cancelBtn')
+  .addEventListener('click', () => closeOptionsPage());
 
 writeForm(DEFAULTS);
 storage?.get(null).then((saved) => writeForm(normalizeSettings(saved)));

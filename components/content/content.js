@@ -7,12 +7,18 @@
  * @author Julian Kasimir, Jochen Simon
  */
 
+import { buildBranchName } from '../branch-name.js';
 import CONFIG from '../config.js';
 import { localize } from '../locales/i18n.js';
-import { insertAfter, isJiraCloud, logThis } from './utils.js';
+import {
+  DEFAULTS,
+  buildCommand,
+  buildDisplay,
+  normalizeSettings,
+} from '../settings.js';
+import { insertAfter, isJiraCloud, isJiraOnPremise, logThis } from './utils.js';
 
 function getSettings() {
-  const { DEFAULTS, normalizeSettings } = window.LeCheckoutSettings;
   try {
     return normalizeSettings(
       JSON.parse(document.documentElement.dataset.leCheckoutSettings ?? '{}'),
@@ -20,40 +26,6 @@ function getSettings() {
   } catch {
     return DEFAULTS;
   }
-}
-
-function escapeHtml(unsafe = '') {
-  return unsafe
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-// check and limit the maximum length of a text
-function checkMaxLength(text) {
-  return text.length > 255 ? text.slice(0, 255) : text;
-}
-
-// approve a valid git branch name
-function approveValidGitBranchName(branchName) {
-  // Replace invalid characters with spaces
-  const sanitizedBranchName = branchName.replace(/[^a-zA-Z0-9\/\-_]/g, '');
-
-  // Check the maximum length
-  return checkMaxLength(sanitizedBranchName);
-}
-
-function replaceUmlauts(str) {
-  return str
-    .replace(/ä/g, 'ae')
-    .replace(/ö/g, 'oe')
-    .replace(/ü/g, 'ue')
-    .replace(/Ä/g, 'Ae')
-    .replace(/Ö/g, 'Oe')
-    .replace(/Ü/g, 'Ue')
-    .replace(/ß/g, 'ss');
 }
 
 // The module may run after the load event (e.g. when injected late), so start right away then
@@ -66,325 +38,287 @@ const whenLoaded = (callback) => {
   window.addEventListener('load', callback, { once: true });
 };
 
-const CLOUD_TARGET_SELECTOR =
-  '[data-testid="work-item-layout.layout-sidebar.reorder-section.details"]';
+const isJiraReady = () =>
+  // biome-ignore lint/correctness/noUndeclaredVariables: Jira page global
+  typeof JIRA !== 'undefined' && typeof JIRA.Issue?.getIssueKey === 'function';
 
-// TODO: replace the polling and ABORT_ON_TRYS with a MutationObserver waiting for the target element
-whenLoaded(() => {
-  logThis('Page fully loaded');
-  let TRYS = 0;
-  let issueNumber = null;
-  const waitForJIRA = setInterval(() => {
-    logThis('Checking for JIRA...');
+const detectIssueKey = () =>
+  // biome-ignore lint/correctness/noUndeclaredVariables: Jira page global
+  JIRA.Issue.getIssueId() !== null
+    ? // biome-ignore lint/correctness/noUndeclaredVariables: Jira page global
+      JIRA.Issue.getIssueKey()
+    : window.location.href.match(/\/browse\/([A-Z0-9]+-\d+)/)?.[1] ?? null;
 
-    if (TRYS > CONFIG.ABORT_ON_TRYS) {
-      clearInterval(waitForJIRA);
-      logThis('JIRA not available');
+const findTarget = () =>
+  isJiraCloud()
+    ? document.querySelector(CONFIG.JIRA_SELECTORS.cloudTarget)
+    : document.querySelector(CONFIG.JIRA_SELECTORS.onPremiseTarget);
+
+// On-premise renders #summary-val, Jira Cloud only the issue heading
+const readTitle = () =>
+  (
+    document.querySelector(CONFIG.JIRA_SELECTORS.onPremiseTitle) ??
+    document.querySelector(CONFIG.JIRA_SELECTORS.cloudTitle)
+  )?.textContent.trim() ?? '';
+
+// The REST API is the same on Cloud and on-premise and, unlike the DOM, a stable contract.
+// Only on-premise can run under a context path; on Cloud /jira/browse/ is a SPA route, not a prefix.
+const fetchIssue = async (issueKey, signal) => {
+  const contextPath = isJiraOnPremise()
+    ? window.location.pathname.split('/browse/')[0]
+    : '';
+  try {
+    const response = await fetch(
+      `${contextPath}${CONFIG.JIRA_API.issuePath}/${encodeURIComponent(issueKey)}?fields=${CONFIG.JIRA_API.issueFields}`,
+      { signal, headers: { Accept: 'application/json' } },
+    );
+    if (!response.ok) {
+      return null;
+    }
+    const { fields } = await response.json();
+    return {
+      summary: fields?.summary?.trim() ?? '',
+      isBug: fields?.issuetype?.name === 'Bug',
+      isSubtask: fields?.issuetype?.subtask === true,
+    };
+  } catch (error) {
+    logThis(`Could not load the issue: ${error}`);
+    return null;
+  }
+};
+
+const prefixLabel = (prefix, showEmojis) =>
+  showEmojis ? `${CONFIG.BRANCH_PREFIXES[prefix]} ${prefix}` : prefix;
+
+const icon = (shape) => `
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"
+    stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+const chevronIcon = icon('<path d="m3 6 5 5 5-5"/>');
+const branchIcon = icon(
+  '<circle cx="4" cy="3" r="1.75"/><circle cx="4" cy="13" r="1.75"/><circle cx="12" cy="3" r="1.75"/><path d="M4 4.75v6.5M12 4.75C12 7 10 8 8 8s-4 1-4 3.25"/>',
+);
+const copyIcon = icon(
+  '<rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M3.5 10H2.5A1.5 1.5 0 0 1 1 8.5v-6A1.5 1.5 0 0 1 2.5 1h6A1.5 1.5 0 0 1 10 2.5v1"/>',
+);
+
+const panelTemplate = () => {
+  const { allowCustomName, showEmojis, showPreview } = getSettings();
+  const options = Object.keys(CONFIG.BRANCH_PREFIXES)
+    .map(
+      (prefix) =>
+        `<option value="${prefix}">${prefixLabel(prefix, showEmojis)}</option>`,
+    )
+    .join('');
+  return `
+    <details open class="le-checkout-details">
+      <summary><span class="le-checkout-summary-icon">${chevronIcon}</span> <span data-i18n="panel.summary"></span></summary>
+      <div class="le-checkout-grid" id="browser-extension-gitbranch__form">
+        <div class="le-checkout-grid-select">
+          <select id="browser-extension-gitbranch__select" data-i18n-aria-label="panel.type">
+            ${options}
+          </select>
+          ${chevronIcon}
+        </div>
+        <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${allowCustomName ? '' : 'hidden'}>
+          <input id="browser-extension-gitbranch__custom-name" type="text" data-i18n-aria-label="panel.customName" data-i18n-placeholder="panel.customPlaceholder">
+          <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" data-i18n-aria-label="panel.clear" data-i18n-title="panel.clear">×</button>
+        </div>
+        <div id="browser-extension-gitbranch__preview" class="le-checkout-grid-output" ${showPreview ? '' : 'hidden'}>
+          ${branchIcon}
+          <input id="browser-extension-gitbranch__input" type="text" readonly data-i18n-aria-label="panel.preview">
+        </div>
+        <button type="button" class="le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
+          ${copyIcon}
+          <span class="le-checkout-copy-label">
+            <span class="le-checkout-copy-default" data-i18n="panel.copy"></span>
+            <span class="le-checkout-copy-done" aria-hidden="true" data-i18n="panel.copied"></span>
+          </span>
+        </button>
+      </div>
+    </details>`;
+};
+
+const copyToClipboard = (text, container) => {
+  const copyWithSelection = () => {
+    const previousFocus = document.activeElement;
+    const buffer = document.createElement('textarea');
+    buffer.className = 'le-checkout-copy-buffer';
+    buffer.value = text;
+    buffer.readOnly = true;
+    container.append(buffer);
+    try {
+      buffer.select();
+      if (!document.execCommand('copy')) {
+        logThis('Could not copy the Git command');
+        return false;
+      }
+      return true;
+    } catch (error) {
+      logThis(`Could not copy the Git command: ${error}`);
+      return false;
+    } finally {
+      buffer.remove();
+      previousFocus?.focus({ preventScroll: true });
+    }
+  };
+
+  if (navigator.clipboard?.writeText) {
+    return navigator.clipboard
+      .writeText(text)
+      .then(() => true, copyWithSelection);
+  }
+  return Promise.resolve(copyWithSelection());
+};
+
+/**
+ * Render the panel after `target` and wire it up.
+ * @returns {{ container: HTMLElement, unmount: () => void }} unmount removes the panel and its document listeners
+ */
+const mountPanel = (target, { issueKey, title: domTitle }) => {
+  let title = domTitle;
+  const container = document.createElement('div');
+  container.id = 'browser-extension-gitbranch__container';
+  container.insertAdjacentHTML('afterbegin', panelTemplate());
+
+  const find = (id) =>
+    container.querySelector(`#browser-extension-gitbranch__${id}`);
+  const select = find('select');
+  const customName = find('custom-name');
+  const output = find('input');
+  const copyButton = find('copy-btn');
+
+  // Set as a property, never interpolate page content into the HTML template
+  if (getSettings().prefillTitle) {
+    customName.value = title;
+  }
+
+  const branchName = () => {
+    const custom = customName.value.trim();
+    const name = getSettings().allowCustomName && custom ? custom : title;
+    return name ? buildBranchName(select.value, issueKey, name) : '';
+  };
+  const refresh = () => {
+    output.value = buildDisplay(getSettings(), branchName());
+  };
+
+  let prefixChosen = false;
+  select.addEventListener('change', () => {
+    prefixChosen = true;
+    refresh();
+  });
+  customName.addEventListener('input', refresh);
+  find('custom-clear').addEventListener('click', () => {
+    customName.value = '';
+    customName.focus();
+    refresh();
+  });
+
+  let resetTimer;
+  copyButton.addEventListener('click', async () => {
+    const command = buildCommand(getSettings(), branchName());
+    if (!(await copyToClipboard(command, container))) {
       return;
     }
+    clearTimeout(resetTimer);
+    copyButton.classList.add('is-copied');
+    resetTimer = setTimeout(() => {
+      copyButton.classList.remove('is-copied');
+    }, 1500);
+  });
 
-    // The sidebar renders later than the header, so wait for it on Jira Cloud
-    if (isJiraCloud() && !document.querySelector(CLOUD_TARGET_SELECTOR)) {
-      TRYS++;
+  const listeners = new AbortController();
+  document.addEventListener(
+    'le-checkout-settings',
+    () => {
+      const { showEmojis, allowCustomName, showPreview, language } =
+        getSettings();
+      localize(container, language);
+      find('custom').hidden = !allowCustomName;
+      find('preview').hidden = !showPreview;
+      for (const option of select.options) {
+        option.textContent = prefixLabel(option.value, showEmojis);
+      }
+      refresh();
+    },
+    { signal: listeners.signal },
+  );
+
+  localize(container, getSettings().language);
+  refresh();
+  insertAfter(container, target);
+
+  fetchIssue(issueKey, listeners.signal).then((issue) => {
+    if (!issue || listeners.signal.aborted) {
       return;
     }
+    if (issue.summary) {
+      // Only replace the prefill if the user has not edited it yet
+      if (getSettings().prefillTitle && customName.value === title) {
+        customName.value = issue.summary;
+      }
+      title = issue.summary;
+    }
+    if (issue.isBug && !prefixChosen) {
+      select.value = 'fix';
+    }
+    refresh();
+  });
 
+  return {
+    container,
+    unmount: () => {
+      listeners.abort();
+      clearTimeout(resetTimer);
+      container.remove();
+    },
+  };
+};
+
+// Jira navigates between issues without reloading and may re-render the sidebar,
+// so keep the panel in sync with whatever the DOM currently shows
+const syncPanel = (() => {
+  let mounted = null;
+  return () => {
+    const target = isJiraReady() ? findTarget() : null;
+    const issueKey = target ? detectIssueKey() : null;
     if (
-      // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-      typeof JIRA !== 'undefined' && // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-      typeof JIRA.Issue !== 'undefined' && // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-      typeof JIRA.Issue.getIssueKey === 'function'
+      mounted?.issueKey === issueKey &&
+      mounted.target === target &&
+      mounted.container.isConnected
     ) {
-      // Get JIRA issue Key
-      // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-      if (JIRA.Issue.getIssueId() !== null) {
-        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        issueNumber = JIRA.Issue.getIssueKey();
-      } else {
-        const currentUrl = window.location.href;
-
-        const jiraIdMatch = currentUrl.match(/\/browse\/([A-Z0-9]+-\d+)/);
-
-        if (jiraIdMatch) {
-          issueNumber = jiraIdMatch[1];
-        } else {
-          clearInterval(waitForJIRA);
-          logThis('JIRA KEY not available');
-          return;
-        }
-      }
-
-      clearInterval(waitForJIRA);
-      logThis('JIRA is available');
-
-      // TODO: extract to separate function like "getIssueTitle"
-      // TODO: maybe extract different selector for jira on premise and cloud
-      // Extracting the title
-      let titleElement = document.getElementById('summary-val');
-
-      // If the element is not reachable, use the alternative ID (Jira Cloud, next gen)
-      if (!titleElement) {
-        titleElement = document.querySelector('h1');
-      }
-
-      const title = escapeHtml(titleElement?.textContent.trim()) ?? '';
-
-      const typeElement = document.getElementById('type-val');
-
-      // Creating the container element
-      const containerElement = document.createElement('div');
-
-      containerElement.id = 'browser-extension-gitbranch__container';
-
-      const devStatusPanel = isJiraCloud()
-        ? document.querySelector(CLOUD_TARGET_SELECTOR) // cloud
-        : document.getElementById('viewissue-devstatus-panel'); // onPremise
-
-      if (!devStatusPanel) {
-        logThis('Kein Ziel-Element gefunden, Abbruch.');
-      } else {
-        insertAfter(containerElement, devStatusPanel);
-      }
-
-      const prefixLabel = (prefix, showEmojis) =>
-        showEmojis ? `${CONFIG.BRANCH_PREFIXES[prefix]} ${prefix}` : prefix;
-
-      /**
-       * Generate an Option list from defined prefixes
-       * @returns {string} Option fields
-       */
-      window.prefixesSelectOptions = () => {
-        let options = '';
-        const { showEmojis } = getSettings();
-        if (CONFIG.BRANCH_PREFIXES) {
-          for (const prefix of Object.keys(CONFIG.BRANCH_PREFIXES)) {
-            // "Bug" is the bug type identifier name in Jira for both languages (DE,EN)
-            options += `<option value="${prefix}" ${prefix === 'fix' && typeElement?.textContent.trim() === 'Bug' ? 'selected' : ''}>${prefixLabel(prefix, showEmojis)}</option>`;
-          }
-        }
-        return options;
-      };
-
-      /**
-       * Updates the input field value with git checkout command
-       * @param {string} prefix
-       */
-      window.updateGitCommand = (prefix) => {
-        const elem = containerElement.querySelector(
-          '#browser-extension-gitbranch__input',
-        );
-        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        elem.value = setGitCommand(prefix);
-      };
-
-      // TODO: maybe rename function so we don't need info what the function does ?
-
-      /**
-       * Copy the configured command, independent of the preview.
-       */
-      window.copyGitCommand = () => {
-        const prefix =
-          document.getElementById('browser-extension-gitbranch__select')
-            ?.value || 'feature';
-        const command = window.LeCheckoutSettings.buildCommand(
-          getSettings(),
-          window.getBranchName(prefix),
-        );
-        const copyWithSelection = () => {
-          const previousFocus = document.activeElement;
-          const buffer = document.createElement('textarea');
-          buffer.className = 'le-checkout-copy-buffer';
-          buffer.value = command;
-          buffer.readOnly = true;
-          containerElement.append(buffer);
-          try {
-            buffer.select();
-            if (!document.execCommand('copy')) {
-              logThis('Could not copy the Git command');
-              return false;
-            }
-            return true;
-          } catch (error) {
-            logThis(`Could not copy the Git command: ${error}`);
-            return false;
-          } finally {
-            buffer.remove();
-            previousFocus?.focus({ preventScroll: true });
-          }
-        };
-
-        if (navigator.clipboard?.writeText) {
-          return navigator.clipboard
-            .writeText(command)
-            .then(() => true, copyWithSelection);
-        }
-        return Promise.resolve(copyWithSelection());
-      };
-
-      /**
-       * Format page title to fit GitHub branch name and add the prefix parameter
-       * @param {string} prefix
-       * @returns {string} formatted branch name
-       */
-      window.getBranchName = (prefix = 'feature') => {
-        const customName = document
-          .getElementById('browser-extension-gitbranch__custom-name')
-          ?.value.trim();
-        const name =
-          getSettings().allowCustomName && customName ? customName : title;
-
-        if (!name) {
-          return '';
-        }
-
-        // Zuerst Umlaute ersetzen, dann weitere Ersetzungen
-        const formattedBranchName = approveValidGitBranchName(
-          replaceUmlauts(name)
-            ?.toLowerCase()
-            // no spaces or special characters
-            .replace(/\W+/g, '-')
-            // no double minus
-            .replace(/-+/g, '-')
-            // no starting minus
-            .replace(/^-/, '')
-            // no ending minus
-            .replace(/-$/, ''),
-        );
-
-        return `${prefix}/${issueNumber}-${formattedBranchName}`;
-      };
-
-      /**
-       * Set the git checkout command
-       * @param {string} prefix
-       * @returns {string} formatted GitHub command
-       */
-      window.setGitCommand = (prefix) => {
-        // biome-ignore lint/correctness/noUndeclaredVariables: <explanation>
-        const branch = getBranchName(prefix);
-        return window.LeCheckoutSettings.buildDisplay(getSettings(), branch);
-      };
-
-      const initialPrefix =
-        typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature';
-
-      const icon = (shape) => `
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"
-          stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
-      const chevronIcon = icon('<path d="m3 6 5 5 5-5"/>');
-      const branchIcon = icon(
-        '<circle cx="4" cy="3" r="1.75"/><circle cx="4" cy="13" r="1.75"/><circle cx="12" cy="3" r="1.75"/><path d="M4 4.75v6.5M12 4.75C12 7 10 8 8 8s-4 1-4 3.25"/>',
-      );
-      const copyIcon = icon(
-        '<rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M3.5 10H2.5A1.5 1.5 0 0 1 1 8.5v-6A1.5 1.5 0 0 1 2.5 1h6A1.5 1.5 0 0 1 10 2.5v1"/>',
-      );
-      const { allowCustomName, prefillTitle, showPreview } = getSettings();
-      const controlsGrid = `
-        <div class="le-checkout-grid" id="browser-extension-gitbranch__form">
-          <div class="le-checkout-grid-select">
-            <select id="browser-extension-gitbranch__select" data-i18n-aria-label="panel.type">
-              ${window.prefixesSelectOptions()}
-            </select>
-            ${chevronIcon}
-          </div>
-          <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${allowCustomName ? '' : 'hidden'}>
-            <input id="browser-extension-gitbranch__custom-name" type="text" value="${prefillTitle ? title : ''}" data-i18n-aria-label="panel.customName" data-i18n-placeholder="panel.customPlaceholder">
-            <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" data-i18n-aria-label="panel.clear" data-i18n-title="panel.clear">×</button>
-          </div>
-          <div id="browser-extension-gitbranch__preview" class="le-checkout-grid-output" ${showPreview ? '' : 'hidden'}>
-            ${branchIcon}
-            <input id="browser-extension-gitbranch__input" type="text" readonly data-i18n-aria-label="panel.preview">
-          </div>
-          <button type="button" class="le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
-            ${copyIcon}
-            <span class="le-checkout-copy-label">
-              <span class="le-checkout-copy-default" data-i18n="panel.copy"></span>
-              <span class="le-checkout-copy-done" aria-hidden="true" data-i18n="panel.copied"></span>
-            </span>
-          </button>
-        </div>`;
-
-      containerElement.insertAdjacentHTML(
-        'afterbegin',
-        `<details open class="le-checkout-details">
-          <summary><span class="le-checkout-summary-icon">${chevronIcon}</span> <span data-i18n="panel.summary"></span></summary>
-          ${controlsGrid}
-        </details>`,
-      );
-      localize(containerElement, getSettings().language);
-      window.updateGitCommand(initialPrefix);
-
-      const selectElem = document.getElementById(
-        'browser-extension-gitbranch__select',
-      );
-      if (selectElem) {
-        selectElem.addEventListener('change', (event) => {
-          window.updateGitCommand(event.target.value);
-        });
-      }
-
-      const currentPrefix = () =>
-        selectElem?.value ||
-        (typeElement?.textContent.trim() === 'Bug' ? 'fix' : 'feature');
-
-      const customNameInput = document.getElementById(
-        'browser-extension-gitbranch__custom-name',
-      );
-      document
-        .getElementById('browser-extension-gitbranch__custom-clear')
-        ?.addEventListener('click', () => {
-          if (customNameInput) {
-            customNameInput.value = '';
-            customNameInput.focus();
-          }
-          window.updateGitCommand(currentPrefix());
-        });
-      customNameInput?.addEventListener('input', () => {
-        window.updateGitCommand(currentPrefix());
-      });
-
-      document.addEventListener('le-checkout-settings', () => {
-        const { showEmojis, allowCustomName, showPreview, language } =
-          getSettings();
-        localize(containerElement, language);
-        const customGroup = document.getElementById(
-          'browser-extension-gitbranch__custom',
-        );
-        if (customGroup) {
-          customGroup.hidden = !allowCustomName;
-        }
-        const preview = document.getElementById(
-          'browser-extension-gitbranch__preview',
-        );
-        if (preview) {
-          preview.hidden = !showPreview;
-        }
-        for (const option of selectElem?.options ?? []) {
-          if (Object.hasOwn(CONFIG.BRANCH_PREFIXES, option.value)) {
-            option.textContent = prefixLabel(option.value, showEmojis);
-          }
-        }
-        window.updateGitCommand(currentPrefix());
-      });
-
-      const copyBtn = document.getElementById(
-        'browser-extension-gitbranch__copy-btn',
-      );
-      if (copyBtn) {
-        let resetTimer;
-        copyBtn.addEventListener('click', async () => {
-          if (!(await window.copyGitCommand())) {
-            return;
-          }
-          clearTimeout(resetTimer);
-          copyBtn.classList.add('is-copied');
-          resetTimer = setTimeout(() => {
-            copyBtn.classList.remove('is-copied');
-          }, 1500);
-        });
-      }
-    } else {
-      TRYS++;
+      return;
     }
-  }, 100);
+    mounted?.unmount();
+    mounted = null;
+    if (issueKey) {
+      logThis(`Mounting panel for ${issueKey}`);
+      mounted = {
+        issueKey,
+        target,
+        ...mountPanel(target, { issueKey, title: readTitle() }),
+      };
+    }
+  };
+})();
+
+// Jira mutates the DOM constantly; check at most once per frame
+let syncScheduled = false;
+const scheduleSync = () => {
+  if (syncScheduled) {
+    return;
+  }
+  syncScheduled = true;
+  requestAnimationFrame(() => {
+    syncScheduled = false;
+    syncPanel();
+  });
+};
+
+whenLoaded(() => {
+  new MutationObserver(scheduleSync).observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+  syncPanel();
 });
