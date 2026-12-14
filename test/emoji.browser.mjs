@@ -6,6 +6,9 @@ import { chromium } from 'playwright-core';
 let browser;
 let context;
 
+const XSS_TITLE =
+  '<img src="x" onerror="window.__leCheckoutXss = true"><svg onload="window.__leCheckoutXss = true"></svg><script>window.__leCheckoutXss = true</script>';
+
 const ISSUES = {
   '/browse/TEST-1': { key: 'TEST-1', title: 'Example issue' },
   // HTML-encoded in the fixture so the page renders the raw characters
@@ -21,6 +24,19 @@ const ISSUES = {
     apiSummary: 'Crash on save',
   },
   '/browse/TEST-5': { key: 'TEST-5', title: 'Offline title', apiStatus: 500 },
+  '/browse/TEST-6': {
+    key: 'TEST-6',
+    title: XSS_TITLE.replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;'),
+    apiStatus: 500,
+  },
+  '/browse/TEST-7': {
+    key: 'TEST-7',
+    title: 'Harmless title',
+    apiSummary: XSS_TITLE,
+  },
 };
 const API_ISSUES = Object.fromEntries(
   Object.values(ISSUES).map(
@@ -635,6 +651,49 @@ test('should prefill the custom name with the raw Jira title', async () => {
         .inputValue(),
       'Fix (neu) & "Test" <b>!',
     );
+  } finally {
+    await jira.close();
+  }
+});
+
+const assertTitleRenderedAsText = async (jira) => {
+  const customName = jira.locator('#browser-extension-gitbranch__custom-name');
+  await jira.waitForFunction(
+    (title) =>
+      document.querySelector('#browser-extension-gitbranch__custom-name')
+        ?.value === title,
+    XSS_TITLE,
+  );
+  assert.equal(await customName.inputValue(), XSS_TITLE);
+  const panel = jira.locator('#browser-extension-gitbranch__container');
+  assert.equal(
+    await panel.locator('img, script, [onerror], [onload]').count(),
+    0,
+  );
+  // Give a wrongly parsed image time to fire its error handler
+  await jira.waitForTimeout(300);
+  assert.equal(await jira.evaluate(() => window.__leCheckoutXss), undefined);
+};
+
+test('should render HTML in the Jira page title as text, not markup', async () => {
+  const jira = await openIssue('/browse/TEST-6', {
+    allowCustomName: true,
+    prefillTitle: true,
+  });
+  try {
+    await assertTitleRenderedAsText(jira);
+  } finally {
+    await jira.close();
+  }
+});
+
+test('should render HTML in the Jira REST summary as text, not markup', async () => {
+  const jira = await openIssue('/browse/TEST-7', {
+    allowCustomName: true,
+    prefillTitle: true,
+  });
+  try {
+    await assertTitleRenderedAsText(jira);
   } finally {
     await jira.close();
   }
