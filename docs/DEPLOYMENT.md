@@ -15,12 +15,14 @@
 
    `firefox:lint` also runs `npm run zip`, which writes the upload ZIP to
    `release/`. Select the ZIP for the version you just built and check that
-   `manifest.json` is at the archive root.
+   `manifest.json` is at the archive root. Upload this same ZIP to both stores;
+   no separate Firefox build is needed.
 3. **Chrome:** Sign in to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
-   with access to the existing LeCheckout Jira listing. Open **Package**, upload
+   with access to the existing LeCheckout Jira listing. Select the listing,
+   open **Package** > **Upload new package**, upload
    the ZIP, check the listing and privacy disclosures, then submit for review.
    If you choose deferred publishing, publish manually after approval.
-4. **Firefox:** Sign in to the [Firefox Add-on Developer Hub](https://addons.mozilla.org/developers/)
+4. **Firefox:** Open [My Add-ons in the Firefox Developer Hub](https://addons.mozilla.org/developers/addons)
    and choose **Upload New Version** on the existing listing. Upload the ZIP,
    add release notes, and provide source or build instructions if requested.
    Keep the existing Gecko ID. The manifest declares `required: ["none"]`
