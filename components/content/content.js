@@ -90,52 +90,164 @@ const fetchIssue = async (issueKey, signal) => {
 const prefixLabel = (prefix, showEmojis) =>
   showEmojis ? `${CONFIG.BRANCH_PREFIXES[prefix]} ${prefix}` : prefix;
 
-const icon = (shape) => `
-  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"
-    stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
-const chevronIcon = icon('<path d="m3 6 5 5 5-5"/>');
-const branchIcon = icon(
-  '<circle cx="4" cy="3" r="1.75"/><circle cx="4" cy="13" r="1.75"/><circle cx="12" cy="3" r="1.75"/><path d="M4 4.75v6.5M12 4.75C12 7 10 8 8 8s-4 1-4 3.25"/>',
-);
-const copyIcon = icon(
-  '<rect x="6" y="6" width="9" height="9" rx="1.5"/><path d="M3.5 10H2.5A1.5 1.5 0 0 1 1 8.5v-6A1.5 1.5 0 0 1 2.5 1h6A1.5 1.5 0 0 1 10 2.5v1"/>',
-);
+const createSvgElement = (name, attrs = {}) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attrs)) {
+    el.setAttribute(key, value);
+  }
+  return el;
+};
+
+const createIcon = (shapes) => {
+  const svg = createSvgElement('svg', {
+    'aria-hidden': 'true',
+    width: '16',
+    height: '16',
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.25',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  });
+  for (const shape of shapes) {
+    svg.appendChild(createSvgElement(shape.type, shape.attrs));
+  }
+  return svg;
+};
+
+const ICONS = {
+  chevron: [{ type: 'path', attrs: { d: 'm3 6 5 5 5-5' } }],
+  branch: [
+    { type: 'circle', attrs: { cx: '4', cy: '3', r: '1.75' } },
+    { type: 'circle', attrs: { cx: '4', cy: '13', r: '1.75' } },
+    { type: 'circle', attrs: { cx: '12', cy: '3', r: '1.75' } },
+    {
+      type: 'path',
+      attrs: { d: 'M4 4.75v6.5M12 4.75C12 7 10 8 8 8s-4 1-4 3.25' },
+    },
+  ],
+  copy: [
+    {
+      type: 'rect',
+      attrs: { x: '6', y: '6', width: '9', height: '9', rx: '1.5' },
+    },
+    {
+      type: 'path',
+      attrs: {
+        d: 'M3.5 10H2.5A1.5 1.5 0 0 1 1 8.5v-6A1.5 1.5 0 0 1 2.5 1h6A1.5 1.5 0 0 1 10 2.5v1',
+      },
+    },
+  ],
+};
 
 const panelTemplate = () => {
   const { allowCustomName, showEmojis, showPreview } = getSettings();
-  const options = Object.keys(CONFIG.BRANCH_PREFIXES)
-    .map(
-      (prefix) =>
-        `<option value="${prefix}">${prefixLabel(prefix, showEmojis)}</option>`,
-    )
-    .join('');
-  return `
-    <details open class="le-checkout-details">
-      <summary><span class="le-checkout-summary-icon">${chevronIcon}</span> <span data-i18n="panel.summary"></span></summary>
-      <div class="le-checkout-grid" id="browser-extension-gitbranch__form">
-        <div class="le-checkout-grid-select">
-          <select id="browser-extension-gitbranch__select" data-i18n-aria-label="panel.type">
-            ${options}
-          </select>
-          ${chevronIcon}
-        </div>
-        <div id="browser-extension-gitbranch__custom" class="le-checkout-grid-custom" ${allowCustomName ? '' : 'hidden'}>
-          <input id="browser-extension-gitbranch__custom-name" type="text" data-i18n-aria-label="panel.customName" data-i18n-placeholder="panel.customPlaceholder">
-          <button type="button" id="browser-extension-gitbranch__custom-clear" class="le-checkout-grid-clear" data-i18n-aria-label="panel.clear" data-i18n-title="panel.clear">×</button>
-        </div>
-        <div id="browser-extension-gitbranch__preview" class="le-checkout-grid-output" ${showPreview ? '' : 'hidden'}>
-          ${branchIcon}
-          <input id="browser-extension-gitbranch__input" type="text" readonly data-i18n-aria-label="panel.preview">
-        </div>
-        <button type="button" class="le-checkout-grid-copy" id="browser-extension-gitbranch__copy-btn">
-          ${copyIcon}
-          <span class="le-checkout-copy-label">
-            <span class="le-checkout-copy-default" data-i18n="panel.copy"></span>
-            <span class="le-checkout-copy-done" aria-hidden="true" data-i18n="panel.copied"></span>
-          </span>
-        </button>
-      </div>
-    </details>`;
+
+  const details = document.createElement('details');
+  details.className = 'le-checkout-details';
+  details.open = true;
+
+  const summary = document.createElement('summary');
+  const summaryIcon = document.createElement('span');
+  summaryIcon.className = 'le-checkout-summary-icon';
+  summaryIcon.appendChild(createIcon(ICONS.chevron));
+  summary.appendChild(summaryIcon);
+
+  const summaryText = document.createElement('span');
+  summaryText.dataset.i18n = 'panel.summary';
+  summary.appendChild(summaryText);
+  details.appendChild(summary);
+
+  const grid = document.createElement('div');
+  grid.className = 'le-checkout-grid';
+  grid.id = 'browser-extension-gitbranch__form';
+
+  const selectDiv = document.createElement('div');
+  selectDiv.className = 'le-checkout-grid-select';
+
+  const select = document.createElement('select');
+  select.id = 'browser-extension-gitbranch__select';
+  select.dataset.i18nAriaLabel = 'panel.type';
+
+  for (const prefix of Object.keys(CONFIG.BRANCH_PREFIXES)) {
+    const option = document.createElement('option');
+    option.value = prefix;
+    option.textContent = prefixLabel(prefix, showEmojis);
+    select.appendChild(option);
+  }
+
+  selectDiv.appendChild(select);
+  selectDiv.appendChild(createIcon(ICONS.chevron));
+  grid.appendChild(selectDiv);
+
+  const customDiv = document.createElement('div');
+  customDiv.id = 'browser-extension-gitbranch__custom';
+  customDiv.className = 'le-checkout-grid-custom';
+  if (!allowCustomName) {
+    customDiv.hidden = true;
+  }
+
+  const customInput = document.createElement('input');
+  customInput.id = 'browser-extension-gitbranch__custom-name';
+  customInput.type = 'text';
+  customInput.dataset.i18nAriaLabel = 'panel.customName';
+  customInput.dataset.i18nPlaceholder = 'panel.customPlaceholder';
+  customDiv.appendChild(customInput);
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.id = 'browser-extension-gitbranch__custom-clear';
+  clearBtn.className = 'le-checkout-grid-clear';
+  clearBtn.textContent = '×';
+  clearBtn.dataset.i18nAriaLabel = 'panel.clear';
+  clearBtn.dataset.i18nTitle = 'panel.clear';
+  customDiv.appendChild(clearBtn);
+  grid.appendChild(customDiv);
+
+  const previewDiv = document.createElement('div');
+  previewDiv.id = 'browser-extension-gitbranch__preview';
+  previewDiv.className = 'le-checkout-grid-output';
+  if (!showPreview) {
+    previewDiv.hidden = true;
+  }
+
+  previewDiv.appendChild(createIcon(ICONS.branch));
+
+  const previewInput = document.createElement('input');
+  previewInput.id = 'browser-extension-gitbranch__input';
+  previewInput.type = 'text';
+  previewInput.readOnly = true;
+  previewInput.dataset.i18nAriaLabel = 'panel.preview';
+  previewDiv.appendChild(previewInput);
+  grid.appendChild(previewDiv);
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'le-checkout-grid-copy';
+  copyBtn.id = 'browser-extension-gitbranch__copy-btn';
+
+  copyBtn.appendChild(createIcon(ICONS.copy));
+
+  const copyLabel = document.createElement('span');
+  copyLabel.className = 'le-checkout-copy-label';
+
+  const copyDefault = document.createElement('span');
+  copyDefault.className = 'le-checkout-copy-default';
+  copyDefault.dataset.i18n = 'panel.copy';
+  copyLabel.appendChild(copyDefault);
+
+  const copyDone = document.createElement('span');
+  copyDone.className = 'le-checkout-copy-done';
+  copyDone.setAttribute('aria-hidden', 'true');
+  copyDone.dataset.i18n = 'panel.copied';
+  copyLabel.appendChild(copyDone);
+
+  copyBtn.appendChild(copyLabel);
+  grid.appendChild(copyBtn);
+
+  details.appendChild(grid);
+  return details;
 };
 
 const copyToClipboard = (text, container) => {
@@ -178,7 +290,7 @@ const mountPanel = (target, { issueKey, title: domTitle }) => {
   let title = domTitle;
   const container = document.createElement('div');
   container.id = 'browser-extension-gitbranch__container';
-  container.insertAdjacentHTML('afterbegin', panelTemplate());
+  container.appendChild(panelTemplate());
 
   const find = (id) =>
     container.querySelector(`#browser-extension-gitbranch__${id}`);
