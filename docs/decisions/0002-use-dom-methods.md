@@ -1,4 +1,4 @@
-# Build Panel DOM Programmatically to Pass Firefox Validator
+# Use DOM Methods to Build Panel DOM Programmatically
 
 - **Status:** Accepted
 - **Date:** 2026-12-15
