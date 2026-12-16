@@ -15,7 +15,6 @@ export const SHELLS = Object.freeze({
 });
 
 export const DEFAULTS = {
-  language: 'auto',
   baseBranch: 'main',
   customBaseBranch: '',
   commandFormat: COMMAND_FORMATS.UPDATE_AND_CHECKOUT,

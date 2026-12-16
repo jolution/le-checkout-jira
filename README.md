@@ -79,7 +79,7 @@ Why Use this Extension?
 
 ### ⚙️ Options
 
-The 🌐 selector defaults to **AUTO**: it uses the first supported browser language (DE, EN or FR), falling back to DE. Choose a specific language or switch back to **AUTO**, then select **Save** to apply the choice to the options page and the LeCheckout panel in open Jira tabs. Jira’s own interface is unaffected.
+The 🌐 selector defaults to the browser language: the first supported browser language (DE, EN or FR) is used, falling back to DE. Choose a specific language to override it, then select **Save** to apply the choice to the options page and the LeCheckout panel in open Jira tabs. Jira’s own interface is unaffected.
 
 Configurable via the extension popup / options page:
 

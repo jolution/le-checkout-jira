@@ -5,6 +5,7 @@ import {
   FALLBACK_LANGUAGE,
   FRONTEND_DISPLAYS,
   normalizeSettings,
+  resolveLanguage,
   validateBranchName,
 } from '../settings.js';
 
@@ -39,10 +40,7 @@ const readForm = () => ({
 });
 
 const writeForm = (settings) => {
-  language.value = settings.language;
-  if (!language.value) {
-    language.value = DEFAULTS.language;
-  }
+  language.value = resolveLanguage(settings.language);
   applyLanguage();
   const isKnownBranch = [...form.baseBranch.options].some(
     (option) => option.value === settings.baseBranch,

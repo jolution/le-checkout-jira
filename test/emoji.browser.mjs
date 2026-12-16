@@ -366,24 +366,27 @@ const openFrenchOptions = async () => {
 const savedSettings = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('test-settings')));
 
-test('should match the browser language in AUTO mode and persist a manual choice', async () => {
+test('should default to the browser language and persist a manual choice', async () => {
   const page = await openFrenchOptions();
+  await page.evaluate(() => localStorage.removeItem('test-settings'));
+  await page.reload();
   const language = page.locator('#language');
   const saveLabel = page.locator('#saveLabel');
-  assert.equal(await saveLabel.innerText(), 'Enregistrer');
-  assert.equal(await language.inputValue(), 'auto');
+  await page.waitForFunction(
+    () => document.getElementById('saveLabel').textContent === 'Enregistrer',
+  );
+  assert.equal(await language.inputValue(), 'fr');
   assert.deepEqual(await language.locator('option').allTextContents(), [
-    '🌐 AUTO',
     '🌐 DE',
     '🌐 EN',
     '🌐 FR',
   ]);
   await page.locator('#saveBtn').click();
-  assert.equal((await savedSettings(page)).language, 'auto');
+  assert.equal((await savedSettings(page)).language, 'fr');
 
   const jira = await context.newPage();
   await jira.goto('http://jira.test/browse/TEST-1');
-  await jira.getByRole('button', { name: 'Kopieren', exact: true }).waitFor();
+  await jira.getByRole('button', { name: 'Copier', exact: true }).waitFor();
   await page.selectOption('#language', 'en');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await jira.getByRole('button', { name: 'Copy', exact: true }).waitFor();
@@ -394,11 +397,11 @@ test('should match the browser language in AUTO mode and persist a manual choice
   await page.reload();
   assert.equal(await language.inputValue(), 'en');
   assert.equal(await saveLabel.innerText(), 'Save');
-  await page.selectOption('#language', 'auto');
-  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.selectOption('#language', 'de');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await page.reload();
-  assert.equal(await language.inputValue(), 'auto');
-  assert.equal(await saveLabel.innerText(), 'Enregistrer');
+  assert.equal(await language.inputValue(), 'de');
+  assert.equal(await saveLabel.innerText(), 'Speichern');
   await page.evaluate(() => localStorage.removeItem('test-settings'));
   await page.close();
 });
